@@ -1,0 +1,90 @@
+# XcodeGen spec for the iPhone app: `xcodegen --spec ios/project.yml` regenerates ios/Spreix.xcodeproj.
+name: Spreix
+options:
+  bundleIdPrefix: so.spreix
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+packages:
+  SpreixKit:
+    path: SpreixKit
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    DEVELOPMENT_TEAM: 2JNSQVN3N8
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "9"
+targets:
+  Spreix:
+    type: application
+    platform: iOS
+    sources:
+      - path: Spreix
+    dependencies:
+      - package: SpreixKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.spreix.local.ios
+        PRODUCT_NAME: Spreix
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Spreix/Info.plist
+        ENABLE_PREVIEWS: YES
+    info:
+      path: Spreix/Info.plist
+      properties:
+        CFBundleDisplayName: Spreix
+        # the languages Localizable.xcstrings has, the same as desktop Spreix's: iOS shows its per-app Language picker
+        CFBundleLocalizations:
+          - en
+          - ar
+          - bn
+          - cs
+          - da
+          - de
+          - el
+          - es
+          - fi
+          - fil
+          - fr
+          - he
+          - hi
+          - hu
+          - id
+          - it
+          - ja
+          - ko
+          - ms
+          - nb
+          - nl
+          - pl
+          - pt-BR
+          - ro
+          - ru
+          - sv
+          - th
+          - tr
+          - uk
+          - vi
+          - zh-Hans
+          - zh-Hant
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: ""
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        NSLocalNetworkUsageDescription: Spreix finds your computer on this Wi-Fi to keep your meetings in sync. Nothing goes through the internet.
+        NSBonjourServices:
+          - _spreix._tcp
+        NSMicrophoneUsageDescription: Spreix records your meetings so it can write the transcript and notes.
+        NSSpeechRecognitionUsageDescription: Spreix turns your recordings into a transcript on this iPhone.
+        NSFaceIDUsageDescription: Spreix can ask for Face ID before showing your meetings.
+        UIBackgroundModes:
+          - audio
