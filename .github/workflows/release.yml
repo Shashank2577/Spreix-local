@@ -242,6 +242,10 @@ jobs:
           TAG: ${{ needs.plan.outputs.tag }}
         run: |
           ls -la files
+          # the Mac can finish before Windows and Linux, and then went out with them already
+          if gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets[].name' | grep -qx SpreixLocal-mac-arm64.dmg; then
+            echo "::notice::The Mac is in $TAG already"; exit 0
+          fi
           gh release upload "$TAG" files/* --repo "${{ github.repository }}"
 
   # a draft with a Mac built by hand gets the Windows and Linux files; it stays a draft
