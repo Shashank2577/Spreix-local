@@ -5,7 +5,8 @@
  */
 export type Spoken = 'en' | 'multi'
 export const SPOKEN: readonly Spoken[] = ['en', 'multi']
-export const spokenOf = (v: unknown): Spoken => (v === 'multi' ? 'multi' : 'en')
+// Hindi, English and more (Multi-language) unless English only was picked: people mix Hindi and English in one meeting
+export const spokenOf = (v: unknown): Spoken => (v === 'en' ? 'en' : 'multi')
 /** what whisper is told for each chunk: English, or nothing (it detects, then keeps each track's language) */
 export const whisperLanguage = (s: Spoken): string | undefined => (s === 'en' ? 'en' : undefined)
 /** how many languages whisper can hear (whisper.cpp's g_lang list less Cantonese, which large-v3 added) */

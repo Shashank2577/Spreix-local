@@ -6,18 +6,18 @@ import { spokenOf, whisperLanguage } from '../src/shared/spoken'
 import { loadSettings, spokenSetting, updateSettings } from '../src/main/settings'
 
 describe('the spoken language setting', () => {
-  it('is English only unless Multi-language was picked', () => {
-    expect(spokenOf(undefined)).toBe('en')
+  it('is Hindi, English and more (Multi-language) unless English only was picked', () => {
+    expect(spokenOf(undefined)).toBe('multi')
     expect(spokenOf('en')).toBe('en')
     expect(spokenOf('multi')).toBe('multi')
-    expect(spokenOf('klingon')).toBe('en')
-    expect(spokenSetting({})).toBe('en')
+    expect(spokenOf('klingon')).toBe('multi')
+    expect(spokenSetting({})).toBe('multi')
     expect(spokenSetting({ spoken: 'multi' })).toBe('multi')
   })
-  it('English only is the default, so only Multi-language is written down', () => {
+  it('Multi-language is the default, so only English only is written down', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'spreix-spoken-')), 'settings.json')
-    updateSettings(file, { spoken: 'multi' })
-    expect(loadSettings(file).spoken).toBe('multi')
+    updateSettings(file, { spoken: 'en' })
+    expect(loadSettings(file).spoken).toBe('en')
     updateSettings(file, { spoken: undefined })
     expect(JSON.parse(readFileSync(file, 'utf8'))).not.toHaveProperty('spoken')
   })

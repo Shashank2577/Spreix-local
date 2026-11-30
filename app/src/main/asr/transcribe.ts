@@ -1,3 +1,4 @@
+import { readsHindi } from './qwen'
 import type { Segment } from '../store'
 import type { Track } from '../capture'
 import type { Chunk } from './chunker'
@@ -111,6 +112,11 @@ type Opts = Target & {
      */
     onFailed?: (f: { track: Track; error: unknown; never: boolean }) => void
   }
+  /**
+   * Qwen3-ASR (asr/qwen.ts) for chunks whisper heard in Hindi: it reads Hindi, and Hindi mixed with English, far better.
+   * read: the text said in a chunk; none (or it fails) and whisper's reading stays.
+   */
+  hindi?: { read: (c: Chunk) => Promise<string>; /** the model is downloaded */ ready: () => boolean; /** fetch it (once, in the background) */ fetch: () => void }
 }
 
 /** a chunk takes well under its own length to transcribe: 4 times that (at least 30 s) means the server hung */
@@ -221,9 +227,38 @@ export function createParakeetReader(t: Target, o: { signal?: AbortSignal; fetch
  * again when it was detected.
  */
 export function createTranscriber(o: Opts): Transcribe {
+  const read = createReader(o)
+  if (!o.hindi) return read
+  const hindi = o.hindi
+  // a finished chunk whisper heard in Hindi (or on a track locked on Hindi) is read again by Qwen3-ASR
+  let failed = 0
+  return async (c, opt) => {
+    const heard: { language?: string } = {}
+    const lines = await read(c, opt, heard)
+    if (opt?.partial || failed >= 3 || !readsHindi(heard.language) || !lines.length) return lines
+    // heard in Hindi before the model is here: whisper's reading for now, and the model is fetched for the next meetings
+    if (!hindi.ready()) { hindi.fetch(); return lines }
+    try {
+      const text = (await hindi.read(c)).replace(/\s+/g, ' ').trim()
+      failed = 0
+      if (!text || isGarbled(text)) return lines
+      const start = lines[0].startMs, end = lines.at(-1)!.endMs
+      return [{ track: c.track, startMs: start, endMs: Math.max(end, start + 500), text }]
+    } catch (e) {
+      o.signal?.throwIfAborted()
+      failed++
+      console.warn(`ASR ${c.track}: the Hindi model failed (${e instanceof Error ? e.message : String(e)}): whisper's reading stays${failed >= 3 ? ', and whisper reads Hindi for the rest of this meeting' : ''}`)
+      return lines
+    }
+  }
+}
+
+function createReader(o: Opts): (c: Chunk, opt?: { partial?: boolean }, heard?: { language?: string }) => Promise<Line[]> {
   const locked: Partial<Record<Track, string>> = {}
   /** lines in a row a locked track was clearly heard in another language */
   const strays: Partial<Record<Track, number>> = {}
+  /** the language whisper last clearly heard on each track */
+  const lastHeard: Partial<Record<Track, string>> = {}
   const pk = o.parakeet
   const readParakeet = pk && createParakeetReader(pk, { signal: o.signal, fetchFn: o.fetchFn })
   /** whisper that hears a track's language (and reads it meanwhile): the small one where there is one */
@@ -260,6 +295,8 @@ export function createTranscriber(o: Opts): Transcribe {
     if (prompt) fields.prompt = prompt
     const body = (await post(target, c.samples, fields, { signal: o.signal, fetchFn: o.fetchFn, timed: !partial })) as Verbose
     const lines = linesOf(c, body.segments ?? [], prompt)
+    const said = body.detected_language ?? (language !== 'auto' ? language : undefined)
+    if (!partial && said && (body.detected_language_probability ?? 1) >= MIN_LOCK_PROB) lastHeard[c.track] = said
     return { lines, text: joinSaid(lines.map((l) => l.text)), language: body.detected_language ?? body.language ?? 'auto', prob: body.detected_language_probability ?? 0 }
   }
 
@@ -311,7 +348,13 @@ export function createTranscriber(o: Opts): Transcribe {
     return gaveUp
   }
 
-  return async (c, opt) => {
+  return async (c, opt, heard) => {
+    const lines = await readOne(c, opt)
+    if (heard) heard.language = locked[c.track] ?? lastHeard[c.track]
+    return lines
+  }
+
+  async function readOne(c: Chunk, opt?: { partial?: boolean }): Promise<Line[]> {
     const forced = o.language?.()
     if (forced) {
       if (route(c.track, forced) === 'parakeet') {

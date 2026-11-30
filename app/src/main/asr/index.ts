@@ -15,6 +15,7 @@ import { basename, dirname, join } from 'node:path'
 import { createWhisperServer, parakeetServerPath, recoverer, vadModelPath, whisperServerPath, type WhisperServer } from './server'
 import { clipStart, hearsClip } from './speedCheck'
 import { createTranscriber, type Line, type Target, type Transcribe } from './transcribe'
+import type { QwenAsr } from './qwen'
 import { engineFor, parakeetCovers } from './parakeet'
 import { meetingWords, respell, whisperPrompt } from '../vocab'
 import type { TranscriptPartial } from '../../shared/types'
@@ -253,6 +254,8 @@ export function hookTranscription(p: {
   parakeet?: () => { model: string; lid: string } | undefined
   /** why Parakeet is switched off (SPREIX_ASR=whisper), for the log; null: it is not */
   parakeetOff?: () => string | null
+  /** Qwen3-ASR for Hindi (asr/qwen.ts), where its program is in the app */
+  hindi?: () => QwenAsr | undefined
   /** a track was heard in a language Parakeet doesn't cover: a bigger whisper may be fetched for the next meetings */
   uncovered?: (language: string) => void
   /** whisper has to read where Parakeet should have (parakeet-server failed): the bigger whisper is fetched where it is missing */
@@ -396,7 +399,9 @@ export function hookTranscription(p: {
           },
           onUncovered: (language: string) => { try { p.uncovered?.(language) } catch (e) { console.error('noting a language Parakeet does not cover failed', e) } },
         }
-        transcribe = createTranscriber({ ...(parakeet ? { parakeet } : {}), url: () => srv.url(), recover: (reason, used) => recoverer(srv, { slow: tooSlow, gaveUp })(reason, used),
+        const q = p.hindi?.()
+        const hindi = q && { ready: q.ready, fetch: () => void q.download(), read: (c: Chunk) => q.read(c.samples, options?.signal) }
+        transcribe = createTranscriber({ ...(parakeet ? { parakeet } : {}), ...(hindi ? { hindi } : {}), url: () => srv.url(), recover: (reason, used) => recoverer(srv, { slow: tooSlow, gaveUp })(reason, used),
           // a saved recording has no hurry: on the processor a request may take 10 times its audio
           timeoutMs: (n) => (later && srv.cpuOnly ? Math.max(srv.timeoutMs(n), Math.round((n / 16) * 10)) : srv.timeoutMs(n)),
           onTimed: (n, ms, used) => { srv.timed(n, ms, used); tooSlow() },

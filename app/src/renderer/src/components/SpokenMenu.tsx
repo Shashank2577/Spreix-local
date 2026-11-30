@@ -5,7 +5,7 @@ import { WHISPER_LANGUAGES, type Spoken } from '../../../shared/spoken'
 import { t } from '../../../shared/i18n'
 
 /** the names shown on the chip and in Settings */
-export const spokenName = (s: Spoken): string => (s === 'en' ? t('English') : t('Multi-language'))
+export const spokenName = (s: Spoken): string => (s === 'en' ? t('English') : t('Hindi, English and more'))
 
 /**
  * The spoken language under the note's bar, beside the mic, as a menu: English only (faster, nothing guessed) or
@@ -79,7 +79,7 @@ export function SpokenMenu() {
           </button>
           <button role="menuitemradio" aria-checked={spoken === 'multi'} data-testid="spoken-multi" onClick={() => choose('multi')} className={row}>
             <span className="flex min-w-0 flex-col">
-              <span>{t('Multi-language')}</span>
+              <span>{t('Hindi, English and more')}</span>
               <span className="flex items-center gap-1.5 text-xs text-muted">
                 {t('{count} languages supported', { count: WHISPER_LANGUAGES })}
                 <span data-testid="spoken-multi-info" title={about} aria-label={about}><Info size={12} aria-hidden="true" /></span>

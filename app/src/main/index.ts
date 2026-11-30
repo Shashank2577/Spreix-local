@@ -23,9 +23,10 @@ import { capabilities, micListHelper, platformOf, supportedKinds } from '../shar
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, Notification, powerMonitor, protocol, safeStorage, screen, shell } from 'electron'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
-import { basename, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isFake, modelsFolder, userDataDir } from './paths'
+import { createQwenAsr } from './asr/qwen'
 import { logToFile } from './log'
 import { includesRecordingCredit, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, visibilityOf, summaryLanguageSetting } from './settings'
 import { CALL_GONE_MS, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
@@ -725,10 +726,17 @@ app.whenReady().then(() => {
   // meetings are read with a better one from the recording after they end (#107)
   let rereads: ReturnType<typeof createRereads> | undefined
   const asrNow = () => { const i = setup.installed(); return i && asrFor(i, spokenSetting(loadSettings(settingsFile))) }
+  // Hindi and Hinglish: Qwen3-ASR through spreix-asr (llama.cpp's server), next to parakeet-server in the app
+  const asrBin = join(dirname(parakeetServerPath()), process.platform === 'win32' ? 'spreix-asr.exe' : 'spreix-asr')
+  const hindiAsr = existsSync(asrBin) ? createQwenAsr({ binary: asrBin, dir: modelsFolder() }) : undefined
+  if (!hindiAsr) console.info('ASR', 'spreix-asr is not in this build: whisper reads Hindi')
+  app.on('will-quit', () => hindiAsr?.stop())
   hookTranscription({ store, modelPath: () => asrNow()?.path, smallerModels: () => setup.installed()?.smallerAsr ?? [],
     // Parakeet for the languages it covers, once it is downloaded and checked (whisper reads everything until then, and with the kill switch)
     parakeet: () => { const i = setup.installed(); return i?.parakeet && i.lid && !parakeetOff() ? { model: i.parakeet, lid: i.lid } : undefined },
     parakeetOff,
+    // Hindi: Qwen3-ASR, fetched the first time a meeting is heard in Hindi
+    hindi: () => hindiAsr,
     // parakeet-server failed in a meeting: whisper reads instead, and the bigger one is fetched where there is only the small one
     wantWhisper: () => setup.wantWhisper(),
     // read by the small whisper because the bigger one is still on its way: read again from the recording once it is in
@@ -1074,8 +1082,8 @@ app.whenReady().then(() => {
     stop: (id) => { if (activeMeeting()?.id !== id) return false; stopMeeting(id, 'note'); return true },
     setup: () => setup.state,
     settings: {
-      get: () => { const s = loadSettings(settingsFile); return { myName: me(), spoken: s.spoken ?? 'en' } },
-      set: (patch) => { if (typeof patch.myName === 'string') updateSettings(settingsFile, { myName: patch.myName.trim().slice(0, 80) || undefined }); const s = loadSettings(settingsFile); return { myName: me(), spoken: s.spoken ?? 'en' } },
+      get: () => { const s = loadSettings(settingsFile); return { myName: me(), spoken: spokenSetting(s) } },
+      set: (patch) => { if (typeof patch.myName === 'string') updateSettings(settingsFile, { myName: patch.myName.trim().slice(0, 80) || undefined }); const s = loadSettings(settingsFile); return { myName: me(), spoken: spokenSetting(s) } },
     },
     notesBusy: (id) => ['waiting', 'writing'].includes(notes.view(id).status), transcribing: (id) => transcriptOpen(id) || savedTranscriptions.owns(id),
     ask: (id, question, history, onStep) => askMeeting({ store, queue, model }, id, question, history,

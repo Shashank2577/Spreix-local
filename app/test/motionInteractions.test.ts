@@ -88,11 +88,11 @@ it('names the Folders heading and New folder tooltip', () => {
   const [heading, tooltip] = find(nav, 'workspace-folder-header').props.children
   expect(heading.type).toBe('h2')
   const toggle = find(heading, 'workspace-folders-toggle').props
-  expect(toggle['aria-label']).toBe('Folders')
-  expect(toggle.children[0].props.children).toBe('Folders')
+  expect(toggle['aria-label']).toBe('Projects')
+  expect(toggle.children[0].props.children).toBe('Projects')
   expect(toggle.title).toBeUndefined()
   const plus = find(tooltip, 'folder-create').props
-  expect(plus['aria-label']).toBe('New folder')
+  expect(plus['aria-label']).toBe('New project')
   expect(plus.title).toBeUndefined()
   expect(find(tooltip, 'ActionTooltipPopup').props.label).toBe(plus['aria-label'])
 })
@@ -1000,7 +1000,7 @@ it.each([false, true])('keeps the scope selector open after picking and restores
   expect(find(c.render(), 'ask-selector-positioner').props.side).toBe(panel ? 'top' : 'bottom')
   await c.lookup()
   expect(c.targets).toHaveBeenCalledWith('')
-  let search = find(c.render(), 'Search meetings and folders').props
+  let search = find(c.render(), 'Search meetings and projects').props
   expect(search.placeholder).toBe('Search…')
   expect(search.role).toBe('combobox')
   expect(search['aria-controls']).toBe(`${c.prefix}-contexts`)
@@ -1012,10 +1012,10 @@ it.each([false, true])('keeps the scope selector open after picking and restores
   search.onChange({ target: { value: 'Plan' } })
   await c.lookup()
   expect(c.targets).toHaveBeenLastCalledWith('Plan')
-  search = find(c.render(), 'Search meetings and folders').props
+  search = find(c.render(), 'Search meetings and projects').props
   c.key(search, 'ArrowDown')
-  c.key(find(c.render(), 'Search meetings and folders').props, 'ArrowDown')
-  search = find(c.render(), 'Search meetings and folders').props
+  c.key(find(c.render(), 'Search meetings and projects').props, 'ArrowDown')
+  search = find(c.render(), 'Search meetings and projects').props
   expect(search['aria-activedescendant']).toBe(`${c.prefix}-context-2`)
   find(c.render(), `${c.prefix}-context-2`).props.onClick()
   await c.flush()
@@ -1024,7 +1024,7 @@ it.each([false, true])('keeps the scope selector open after picking and restores
   expect(c.save).not.toHaveBeenCalled()
   expect(c.popup().open).toBe(true)
   expect(c.caret.focus).not.toHaveBeenCalled()
-  c.key(find(c.render(), 'Search meetings and folders').props, 'Escape')
+  c.key(find(c.render(), 'Search meetings and projects').props, 'Escape')
   expect(c.popup().open).toBe(false)
   c.popup().children[1].props.children.props.children.props.finalFocus()
   expect(c.caret.focus).toHaveBeenCalled()
@@ -1042,7 +1042,7 @@ it('leaves the selector and draft intact if attaching fails, and dismisses witho
   expect(c.input().value).toBe('Keep this question')
   expect(find(c.render(), 'chat-send-error').props.role).toBe('alert')
   expect(c.save).not.toHaveBeenCalled()
-  c.key(find(c.render(), 'Search meetings and folders').props, 'Escape')
+  c.key(find(c.render(), 'Search meetings and projects').props, 'Escape')
   expect(c.popup().open).toBe(false)
   c.popup().onOpenChange(true)
   c.popup().onOpenChange(false, { reason: 'outside-press' })
@@ -1117,9 +1117,9 @@ it.each([false, true].flatMap(panel => [false, true].flatMap(inline => [
     ]
     c.targets.mockResolvedValue(matches)
     if (inline) c.type(`@${query}`)
-    else { c.popup().onOpenChange(true); find(c.render(), 'Search meetings and folders').props.onChange({ target: { value: query } }) }
+    else { c.popup().onOpenChange(true); find(c.render(), 'Search meetings and projects').props.onChange({ target: { value: query } }) }
     await c.lookup()
-    const control = () => inline ? c.input() : find(c.render(), 'Search meetings and folders').props
+    const control = () => inline ? c.input() : find(c.render(), 'Search meetings and projects').props
     const offset = !inline && !query ? 1 : 0
     const count = meetings + folders - shown
     if (!count) {
@@ -1185,7 +1185,7 @@ it('collapses expanded results for a new search and each new button opening', as
   c.popup().onOpenChange(true)
   await c.lookup()
   find(c.render(), `${c.prefix}-context-6`).props.onClick()
-  find(c.render(), 'Search meetings and folders').props.onChange({ target: { value: 'Plan' } })
+  find(c.render(), 'Search meetings and projects').props.onChange({ target: { value: 'Plan' } })
   await c.lookup()
   expect(find(c.render(), `${c.prefix}-context-10`).props.children[1].props.children).toBe('10 more results')
   find(c.render(), `${c.prefix}-context-10`).props.onClick()
@@ -1202,7 +1202,7 @@ it.each([false, true])('uses a ghost scope button only for All meetings (panel: 
   expect(scope().className.split(' ')).not.toContain('ghost-btn')
   expect(find(c.render(), 'ask-scope-clear').props['aria-label']).toBe('Clear meetings')
   c.initial.chips = []
-  expect(scope()['aria-label']).toBe('Choose meetings or folders')
+  expect(scope()['aria-label']).toBe('Choose meetings or projects')
   expect(scope().className.split(' ')).toContain('ghost-btn')
 })
 
@@ -1227,7 +1227,7 @@ it('caps selected scope at three, reveals the rest, and gives query matches the 
   find(c.render(), `${c.prefix}-context-3`).props.onClick()
   expect(find(c.render(), 'In this chat').props.children[1]).toHaveLength(5)
   c.targets.mockResolvedValue([c.initial.chips[0]])
-  find(c.render(), 'Search meetings and folders').props.onChange({ target: { value: 'Scope' } })
+  find(c.render(), 'Search meetings and projects').props.onChange({ target: { value: 'Scope' } })
   await c.lookup()
   expect(() => find(c.render(), 'In this chat')).toThrow('Missing')
   const row = find(c.render(), `${c.prefix}-context-0`).props
@@ -1306,7 +1306,7 @@ it('toggles query matches repeatedly without closing (mouse)', async () => {
   c.context.mockImplementation(async (_id, chips) => { c.initial.chips = chips })
   c.removeContext.mockImplementation(async () => { c.initial.chips = [] })
   c.popup().onOpenChange(true)
-  find(c.render(), 'Search meetings and folders').props.onChange({ target: { value: 'Plan' } })
+  find(c.render(), 'Search meetings and projects').props.onChange({ target: { value: 'Plan' } })
   await c.lookup()
   for (const checked of [true, false, true]) {
     find(c.render(), `${c.prefix}-context-0`).props.onClick()
@@ -1327,9 +1327,9 @@ it('Enter picks a query match and closes the picker, back to the question', asyn
   c.targets.mockResolvedValue([target])
   c.context.mockImplementation(async (_id, chips) => { c.initial.chips = chips })
   c.popup().onOpenChange(true)
-  find(c.render(), 'Search meetings and folders').props.onChange({ target: { value: 'Plan' } })
+  find(c.render(), 'Search meetings and projects').props.onChange({ target: { value: 'Plan' } })
   await c.lookup()
-  c.key(find(c.render(), 'Search meetings and folders').props, 'Enter')
+  c.key(find(c.render(), 'Search meetings and projects').props, 'Enter')
   await c.flush()
   expect(c.context).toHaveBeenCalledWith(expect.anything(), [target])
   expect(c.popup().open).toBe(false)

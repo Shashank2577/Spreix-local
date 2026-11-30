@@ -4,7 +4,7 @@ import { Languages } from './Icons'
 import { SPOKEN, type Spoken } from '../../../shared/spoken'
 import { t } from '../../../shared/i18n'
 
-const label = (s: Spoken) => (s === 'en' ? t('English only') : t('Multi-language'))
+const label = (s: Spoken) => (s === 'en' ? t('English only') : t('Hindi, English and more'))
 
 /** Settings → Language: the language people speak in meetings, the same choice as the picker under a note */
 export function SpokenSetting() {

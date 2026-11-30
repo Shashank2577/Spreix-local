@@ -13,7 +13,10 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 if (process.platform === 'darwin') {
   const r = spawnSync('sh', [join(here, 'native.sh')], { stdio: 'inherit' })
-  process.exit(r.status ?? 1)
+  if (r.status !== 0) process.exit(r.status ?? 1)
+  // spreix-asr (Hindi, scripts/asr-build.mjs): Metal on a Mac
+  const a = spawnSync(process.execPath, [join(here, 'asr-build.mjs')], { stdio: 'inherit' })
+  process.exit(a.status ?? 1)
 }
 if (process.platform !== 'win32' && process.platform !== 'linux') {
   console.log(`no helpers for ${process.platform}`)
@@ -95,3 +98,5 @@ if (!existsSync(words) || sha(words) !== WORDS_SHA256) {
 
 if (process.env.SPREIX_NO_WHISPER === '1') console.log('whisper-server left out (SPREIX_NO_WHISPER=1)')
 else run(process.execPath, [join(here, 'whisper-build.mjs'), ...process.argv.slice(2)])
+// spreix-asr: llama.cpp's server, for Hindi with Qwen3-ASR (left out with whisper-server)
+if (process.env.SPREIX_NO_WHISPER !== '1') run(process.execPath, [join(here, 'asr-build.mjs')])

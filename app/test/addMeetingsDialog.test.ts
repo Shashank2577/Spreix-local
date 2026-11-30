@@ -52,7 +52,7 @@ it('keeps selections across searches and a failed save, and skips meetings alrea
   change(search(), { value: '  REVIEW 199  ' })
   expect(choices()).toHaveLength(1)
   change(choices()[0], { checked: true })
-  expect(confirm().props.children).toBe('Add 2 meetings to folder')
+  expect(confirm().props.children).toBe('Add 2 meetings to project')
   await save()
   expect(controls(render()).some(el => el.props.role === 'alert')).toBe(true)
   expect(confirm().props.disabled).toBe(false)
