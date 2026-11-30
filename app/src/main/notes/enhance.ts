@@ -68,6 +68,8 @@ type PromptInput = {
   spelling?: string
   /** everyone was heard on the one mic (a meeting in a room): every line says "You" whoever spoke */
   oneMic?: boolean
+  /** what was on the screen (screen/capture.ts): each slide's text, with when it was shown */
+  slides?: string
 }
 
 /**
@@ -102,6 +104,9 @@ export function enhancePrompt(i: PromptInput): string {
       'You will write the notes for a meeting that just ended. It was long, so here are notes on each part of it, in order, written from its transcript ("You" is the person these notes are for):',
       '<transcript>', i.transcript, '</transcript>',
     ] : [transcriptHead + i.transcript, '</transcript>']),
+    // after the transcript, so what was read ahead during the meeting still holds
+    ...(i.slides?.trim() ? ['', 'What was shown on the screen during the meeting, read from it (the time it appeared, then its text):', '<screen>', i.slides.trim(), '</screen>',
+      'Use the screen for exact names, numbers, prices and dates. Facts that were only on the screen (a date, a figure, an open item on a slide) belong in the notes too, in the topic they fit, marked "(on screen)". What people said still decides what was agreed.'] : []),
     '',
     'Write the notes for this meeting, which just ended, for "You" to read later: the work that was talked about, what was decided, and who will do what.',
     '',
@@ -308,6 +313,8 @@ export type EnhanceInput = {
   meeting: { title: string; attendees: Person[] }; mine: string; segments: Segment[]; language: string | null; note?: string
   /** a locale from Settings; a rewrite note may override it */
   summaryLanguage?: string
+  /** what was on the screen, as text (screen/capture.ts slidesForNotes) */
+  slides?: string
   /** the person who recorded it */
   me?: string
   /** the meeting's names and companies: the transcript is respelled with them, and the model told how they are spelled */
@@ -383,7 +390,7 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   let first = Infinity, last = -Infinity
   for (const s of input.segments) { first = Math.min(first, s.startMs); last = Math.max(last, s.endMs) }
   const minutes = input.segments.length ? (last - first) / 60_000 : undefined
-  const base = { note: input.note, title: input.meeting.title, attendees: input.meeting.attendees, mine: input.mine, language, summaryLanguage, minutes, me: input.me, spelling: input.words && spellingLine(input.words), oneMic: oneMic(input.segments) }
+  const base = { note: input.note, slides: input.slides, title: input.meeting.title, attendees: input.meeting.attendees, mine: input.mine, language, summaryLanguage, minutes, me: input.me, spelling: input.words && spellingLine(input.words), oneMic: oneMic(input.segments) }
   const segments = input.words ? input.segments.map((x) => ({ ...x, text: respell(x.text, input.words!) })) : input.segments
   let transcript = transcriptText(segments)
   let parts = false

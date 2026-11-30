@@ -192,6 +192,35 @@ function armServerIdle() {
   }, idleMs)
 }
 
+/** what transcribeClip needs from hookTranscription: the speech model and its server */
+let clipDeps: { modelPath: () => string | undefined; pidFile?: string; server?: (model: string, pidFile?: string) => WhisperServer; cpuOnly?: () => boolean } | undefined
+/** whisper reads 30 s at a time; a clip longer than that goes in pieces cut here */
+const CLIP_PIECE = 16000 * 25
+
+/**
+ * One short clip of the person talking (dictation), as text: the same whisper-server as meetings (started if need be,
+ * let go when nothing has needed it for a while), the spoken language from Settings, and the person's jargon as prompt.
+ */
+export async function transcribeClip(samples: Float32Array, o: { prompt?: string; signal?: AbortSignal } = {}): Promise<string> {
+  if (!samples.length) return ''
+  if (isFake()) return process.env.SPREIX_FAKE_DICTATION ?? 'um so I think we should uh ship the dictation feature on friday and tell the team'
+  const model = clipDeps?.modelPath()
+  if (!clipDeps || !model) throw new Error('no-speech-model')
+  clearTimeout(idleTimer)
+  const srv = serverFor(model, clipDeps.pidFile, clipDeps.server, { keepCpu: !!clipDeps.cpuOnly?.() })
+  srv.resetBudget()
+  const read = createTranscriber({ url: () => srv.url(), recover: recoverer(srv), signal: o.signal, language: () => whisperLanguage(spokenNow()), prompt: () => o.prompt ?? '' })
+  const out: string[] = []
+  try {
+    for (let i = 0; i < samples.length; i += CLIP_PIECE) {
+      const piece = samples.subarray(i, Math.min(samples.length, i + CLIP_PIECE))
+      const lines = await read({ track: 'me', startMs: Math.round(i / 16), samples: piece, clearMs: Math.round(piece.length / 16) })
+      out.push(...lines.map((l) => l.text.trim()).filter(Boolean))
+    }
+  } finally { armServerIdle() }
+  return out.join(' ').replace(/\s+/g, ' ').trim()
+}
+
 /** The note about "no speech model" waits a moment so the widget, which opens on the same meeting start, is there to show it */
 const NO_MODEL_NOTE_DELAY_MS = 400
 
@@ -252,6 +281,7 @@ export function hookTranscription(p: {
   meetingDir?: (meetingId: string) => string
 }): () => void {
   idleMs = p.serverIdleMs ?? SERVER_IDLE_MS
+  clipDeps = { modelPath: p.modelPath, pidFile: p.pidFile, server: p.server, cpuOnly: p.cpuOnly }
   // the echo canceller is ready long before the first meeting: the mic's copy of their voice goes before whisper reads it
   void loadAec3()
   queuedListener = p.queued

@@ -1,0 +1,12 @@
+alex/meetings/391d584d-06b7-4bad-a4ae-c90cde3ceaf5/me.ogg 110066
+alex/meetings/391d584d-06b7-4bad-a4ae-c90cde3ceaf5/meeting.json 4945
+alex/meetings/391d584d-06b7-4bad-a4ae-c90cde3ceaf5/notes.md 1991
+alex/meetings/391d584d-06b7-4bad-a4ae-c90cde3ceaf5/slides/slide-0001.png 30581
+alex/meetings/391d584d-06b7-4bad-a4ae-c90cde3ceaf5/slides/slide-0002.png 70538
+alex/meetings/391d584d-06b7-4bad-a4ae-c90cde3ceaf5/slides/slide-0003.png 58152
+alex/meetings/391d584d-06b7-4bad-a4ae-c90cde3ceaf5/slides/slide-0004.png 72682
+alex/meetings/391d584d-06b7-4bad-a4ae-c90cde3ceaf5/them.ogg 107029
+{"format": "spreix-local/meeting@1", "generatedBy": {"kind": "on_device", "app": "spreix-local", "version": "0.0"}, "title": "Q3 Pricing Proposal with Them", "startedAt": "2026-11-30T00:24:57.905Z"} 17 lines; 4 slides
+## Q3 Pricing Proposal
+- The team plan is set at **$12 per seat per month** (on screen).
+- An **Enterprise** discount of **10% off** is offered for customers wi

@@ -16,6 +16,10 @@ import { useScrollMemory } from '../useScrollMemory'
 import { appShortcuts } from '../components/Shortcuts'
 import { CalendarSettings } from '../components/CalendarSettings'
 import { PhoneSettings } from '../components/PhoneSettings'
+import { CloudSync } from '../components/CloudSync'
+import { DictationSettings } from '../components/DictationSettings'
+import { ScreenCaptureSetting } from '../components/ScreenCaptureSetting'
+import { VoiceSettings } from '../components/VoiceSettings'
 import { supportedKinds, settingsPage } from '../../../shared/platform'
 import { Swap, SwapText } from '../components/Swap'
 import { earlierStep, type Earlier } from '../autoExportProgress'
@@ -267,7 +271,15 @@ export function Settings({ revision = 0, focus }: { revision?: number; focus?: s
             <Jargon />
           </div>
 
+          <DictationSettings />
+
+          <ScreenCaptureSetting />
+
+          <VoiceSettings />
+
           <Backup onImported={() => { void window.spreix.settings.get().then(setPrefs) }} />
+
+          <CloudSync />
 
           <AiApps />
 

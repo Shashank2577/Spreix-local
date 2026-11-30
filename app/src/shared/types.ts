@@ -193,6 +193,39 @@ export type SpreixApi = {
     later(): Promise<void>
     onStatus(fn: (s: UpdateStatus) => void): () => void
   }
+  /** Settings → Sync to the cloud */
+  cloudSync: {
+    get(): Promise<CloudSyncState>
+    /** saves, checks the keys can write to the bucket, and turns sync on; error: why it is still off */
+    save(form: CloudSyncForm): Promise<{ state: CloudSyncState; error: string | null }>
+    set(on: boolean): Promise<CloudSyncState>
+    now(): Promise<CloudSyncState>
+    onState(fn: (s: CloudSyncState) => void): () => void
+  }
+  /** Dictation anywhere */
+  dictation: {
+    get(): Promise<DictationState>
+    set(patch: { on?: boolean; shortcut?: string; cleanup?: boolean }): Promise<DictationState>
+    /** starts listening, or stops and types what was said */
+    toggle(): Promise<DictationState>
+    cancel(): Promise<DictationState>
+    onState(fn: (s: DictationState) => void): () => void
+  }
+  /** Screen capture during meetings */
+  screenCapture: {
+    get(): Promise<ScreenCaptureState>
+    set(patch: { on?: boolean; everySec?: number }): Promise<ScreenCaptureState>
+    slides(meetingId: string): Promise<Slide[]>
+    onSlides(fn: (meetingId: string) => void): () => void
+  }
+  /** Reading aloud */
+  voice: {
+    get(): Promise<VoiceState>
+    set(patch: { voice?: string; speed?: number }): Promise<VoiceState>
+    /** the speech as WAV bytes; downloads the voice the first time */
+    speak(text: string): Promise<{ wav: Uint8Array } | { error: string }>
+    onState(fn: (s: VoiceState) => void): () => void
+  }
   /** Settings → Backup: a copy of each meeting in a folder */
   autoExport: {
     get(): Promise<AutoExportState>
@@ -515,3 +548,20 @@ export type ConversationSummary = { id: string; title: string; updatedAt: number
 export type McpStatus = { enabled: boolean; changes: boolean; clients: string[]; command: string }
 /** Settings → Updates. available: this build updates itself (not in development or a preview); next: the version found */
 export type UpdateStatus = { version: string; available: boolean; on: boolean; state: 'idle' | 'checking' | 'latest' | 'downloading' | 'ready' | 'error'; next?: string; dismissed?: boolean }
+
+/** Settings → Sync to the cloud */
+export type CloudSyncStatus = { state: 'off' | 'idle' | 'syncing' | 'failed'; lastSyncedAt: number | null; uploaded: number; error: string | null; pending: number }
+export type CloudSyncForm = { endpoint: string; region: string; bucket: string; prefix: string; accessKeyId: string; /** blank keeps the stored one */ secretAccessKey?: string; includeAudio: boolean; includeSlides: boolean }
+export type CloudSyncState = Omit<CloudSyncForm, 'secretAccessKey'> & { on: boolean; hasSecret: boolean; status: CloudSyncStatus }
+
+/** Dictation: a shortcut anywhere, speech to cleaned-up text typed into the app in front */
+export type DictationPhase = 'idle' | 'listening' | 'transcribing' | 'cleaning' | 'inserting'
+export type Dictation = { at: number; raw: string; text: string; ms: number; cleaned: boolean; inserted: boolean; app: string | null }
+export type DictationState = { on: boolean; shortcut: string; cleanup: boolean; registered: boolean; phase: DictationPhase; level: number; history: Dictation[]; error: string | null; canInsert: boolean }
+
+/** Screen capture during meetings: the slides kept, with their text */
+export type ScreenCaptureState = { on: boolean; everySec: number; available: boolean; ocr: boolean }
+export type Slide = { file: string; url: string; atMs: number; text: string }
+
+/** Reading aloud */
+export type VoiceState = { ready: boolean; downloading: boolean; progress: number; voice: string; voices: Array<{ id: string; name: string }>; speed: number; error: string | null; speaking: string | null }

@@ -59,7 +59,10 @@ export function parakeetSegments(tokens: ParakeetToken[]): HeardSegment[] {
     if (!t.text || /^<.*>$/.test(t.text)) continue
     const text = t.text.replaceAll(SPACE, ' ')
     const last = words.at(-1)
-    if (last && !text.startsWith(' ')) { last.word += text; last.end = Math.max(last.end, t.end); continue }
+    // a number Parakeet wrote out ("$12", "200", "10%") can come without its space: after a plain lowercase word
+    // ("be$12", "than200", "a10%") it starts a word of its own, while a code like "Q3", "MP4" or "v1.5" stays one word
+    const glued = last && !text.startsWith(' ') && /^([$€£¥]|\d)/.test(text) && /^\s?(\p{Ll}{2,}|a)$/u.test(last.word)
+    if (last && !text.startsWith(' ') && !glued) { last.word += text; last.end = Math.max(last.end, t.end); continue }
     if (!text.trim()) continue
     words.push({ word: text.startsWith(' ') ? text : ` ${text}`, start: t.start, end: t.end })
   }

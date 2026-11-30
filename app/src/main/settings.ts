@@ -74,7 +74,15 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   /** new versions download by themselves; on unless turned off */
   autoUpdate?: boolean
   /** when the updater last fetched latest*.yml (ms): checks happen about once a day (updates.ts) */
-  lastUpdateCheck?: number }
+  lastUpdateCheck?: number
+  /** Sync to the cloud (S3 or any service with its API): off unless turned on; secret sealed with the system keychain (sync/ipc.ts) */
+  cloudSync?: { on: boolean; endpoint: string; region: string; bucket: string; prefix: string; accessKeyId: string; secret: string; includeAudio: boolean; includeSlides: boolean }
+  /** Dictation anywhere (dictation/index.ts): on unless turned off; the shortcut in Electron's accelerator form; cleanup by the notes model */
+  dictation?: { on?: boolean; shortcut?: string; cleanup?: boolean }
+  /** What's on the screen during meetings (screen/capture.ts): off unless turned on */
+  screenCapture?: { on?: boolean; everySec?: number }
+  /** Reading aloud (voice/index.ts): the voice and its speed */
+  voice?: { voice?: string; speed?: number } }
 
 /** "English only" unless Multi-language was picked */
 export const spokenSetting = (s: Settings): Spoken => spokenOf(s.spoken)

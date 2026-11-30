@@ -86,6 +86,10 @@ import { hookConversations } from './library/conversations'
 import { hookShare } from './share'
 import { hookBackup } from './backupIpc'
 import { hookAutoExport } from './autoExportIpc'
+import { hookCloudSync } from './sync/ipc'
+import { hookDictation } from './dictation'
+import { hookVoice } from './voice'
+import { hookScreenCapture, readIndex as readSlideIndex, slidesForNotes } from './screen/capture'
 import { hookFolders } from './foldersIpc'
 import { hookMcp } from './mcp'
 import { createQuietStart } from './quietStart'
@@ -815,6 +819,7 @@ app.whenReady().then(() => {
     ...(automatic ? { keep: endedAt => keepsRecording(loadSettings(settingsFile), endedAt) } : {}),
   })
   const notes = hookNotes({
+    slides: (id) => slidesForNotes(readSlideIndex(join(userDataDir(), 'meetings', id))),
     summarized: id => { folderSuggestions.schedule(id); void removeRecording(id, true) },
     // Windows and Linux: a note waiting while the model loads says so (a Mac shows what it always did)
     showLoading: platform !== 'darwin',
@@ -1004,6 +1009,23 @@ app.whenReady().then(() => {
   // a copy of each meeting in the person's own folder, kept up to date; the database itself stays here
   hookAutoExport({ settingsFile, indexFile: join(userDataDir(), 'auto-export.json'), store, window: () => win,
     credit: () => includesRecordingCredit(loadSettings(settingsFile)), busy: (id) => ['waiting', 'writing'].includes(notes.view(id).status) })
+  // Dictation anywhere: the shortcut, the mic through the same recorder, whisper, then the notes model to tidy the words
+  hookDictation({ settingsFile, historyFile: join(userDataDir(), 'dictation.json'), window: () => win, recording: () => !!activeMeeting(),
+    modelReady: () => !!setup.notesPath(), words: () => loadSettings(settingsFile).jargon ?? [],
+    cleanup: (prompt, signal) => new Promise<string>((resolve, reject) => {
+      queue.enqueue(async (stop) => {
+        const llm = await model.llm(stop)
+        resolve(await llm.chat(prompt, () => {}, { maxTokens: 1024, temperature: 0.2 }))
+      }, 'chat').catch(reject)
+      signal.addEventListener('abort', () => reject(new Error('cancelled')), { once: true })
+    }) })
+  // what was on the screen during meetings (off unless turned on): slides kept with the meeting, their text read by Mirage
+  hookScreenCapture({ settingsFile, modelsDir: modelsFolder(), meetingDir, window: () => win })
+  // reading notes and answers aloud with a local voice (Kokoro), downloaded the first time it is used
+  hookVoice({ settingsFile, modelsDir: modelsFolder(), window: () => win })
+  // Sync to the cloud: off until the person adds a bucket and its keys; then every finished meeting goes up
+  hookCloudSync({ settingsFile, indexFile: join(userDataDir(), 'cloud-sync.json'), store, meetingDir, window: () => win, appVersion: app.getVersion(),
+    busy: (id) => ['waiting', 'writing'].includes(notes.view(id).status), seal: sealSecret, open: openSecret })
   // AI apps change things only through the functions behind the app's own buttons
   const noteSaved = (id: string, r: ReturnType<typeof notes.replace>) => { if (r === 'saved') win?.webContents.send('meetings:changed'); return r }
   void hookMcp({

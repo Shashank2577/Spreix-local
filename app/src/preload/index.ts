@@ -4,7 +4,7 @@ import type { WidgetLayout } from '../shared/widgetMorph'
 import { contextBridge, ipcRenderer } from 'electron'
 import { capabilities, platformOf } from '../shared/platform'
 import { phoneCompanionOn, type CompanionStatus } from '../shared/companion'
-import type { AutoExportState, ChatView, ConversationSummary, ConversationView, NoteView, PromptAction, SetupState, UpdateStatus, WidgetView, SpreixApi } from '../shared/types'
+import type { AutoExportState, CloudSyncState, DictationState, VoiceState, ChatView, ConversationSummary, ConversationView, NoteView, PromptAction, SetupState, UpdateStatus, WidgetView, SpreixApi } from '../shared/types'
 
 const api: SpreixApi = {
   reportRendererError: report => ipcRenderer.send('renderer:error', report),
@@ -249,6 +249,32 @@ const api: SpreixApi = {
     restart: () => ipcRenderer.invoke('updates:restart'),
     later: () => ipcRenderer.invoke('updates:later'),
     onStatus: (fn) => { const f = (_e: unknown, s: UpdateStatus) => fn(s); ipcRenderer.on('updates:status', f); return () => { ipcRenderer.off('updates:status', f) } },
+  },
+  cloudSync: {
+    get: () => ipcRenderer.invoke('cloud-sync:get'),
+    save: (form) => ipcRenderer.invoke('cloud-sync:save', form),
+    set: (on) => ipcRenderer.invoke('cloud-sync:set', on),
+    now: () => ipcRenderer.invoke('cloud-sync:now'),
+    onState: (fn) => { const f = (_e: unknown, s: CloudSyncState) => fn(s); ipcRenderer.on('cloud-sync:state', f); return () => { ipcRenderer.off('cloud-sync:state', f) } },
+  },
+  dictation: {
+    get: () => ipcRenderer.invoke('dictation:get'),
+    set: (patch) => ipcRenderer.invoke('dictation:set', patch),
+    toggle: () => ipcRenderer.invoke('dictation:toggle'),
+    cancel: () => ipcRenderer.invoke('dictation:cancel'),
+    onState: (fn) => { const f = (_e: unknown, s: DictationState) => fn(s); ipcRenderer.on('dictation:state', f); return () => { ipcRenderer.off('dictation:state', f) } },
+  },
+  screenCapture: {
+    get: () => ipcRenderer.invoke('screen-capture:get'),
+    set: (patch) => ipcRenderer.invoke('screen-capture:set', patch),
+    slides: (id) => ipcRenderer.invoke('screen-capture:slides', id),
+    onSlides: (fn) => { const f = (_e: unknown, s: string) => fn(s); ipcRenderer.on('screen-capture:slides', f); return () => { ipcRenderer.off('screen-capture:slides', f) } },
+  },
+  voice: {
+    get: () => ipcRenderer.invoke('voice:get'),
+    set: (patch) => ipcRenderer.invoke('voice:set', patch),
+    speak: (text) => ipcRenderer.invoke('voice:speak', text),
+    onState: (fn) => { const f = (_e: unknown, s: VoiceState) => fn(s); ipcRenderer.on('voice:state', f); return () => { ipcRenderer.off('voice:state', f) } },
   },
   autoExport: {
     get: () => ipcRenderer.invoke('auto-export:get'),

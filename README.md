@@ -14,6 +14,13 @@ the call's sound, then transcribes, summarises and answers questions on your own
 - **Who said what:** names read from Zoom, Teams and Meet while the call runs.
 - **Search across meetings:** keyword plus meaning search (EmbeddingGemma), answers with sources.
 - **Local MCP server:** AI apps on the same computer can read meetings when it is turned on.
+- **Dictation anywhere:** press Ctrl+Alt+Space (⌥Space on a Mac) in any app, speak, press it again: the words are
+  transcribed, tidied by the notes model and pasted where you were typing.
+- **Screen capture during meetings** (off by default): new slides and shared screens are kept with the meeting, their
+  text read by Cactus Mirage on this computer, and given to the notes.
+- **Read aloud:** notes are read in a local voice (Kokoro-82M).
+- **Sync to your own bucket** (off by default): each finished meeting goes to S3, Cloudflare R2, MinIO or any
+  S3-compatible storage as `meeting.json`, `notes.md`, and optionally its audio and slides.
 
 Meeting data stays on the computer. The app goes online only to download models and check for updates.
 
@@ -23,10 +30,13 @@ Meeting data stays on the computer. The app goes online only to download models 
 
 ## Status
 
-- Unit tests and type checks pass on Linux. **Nothing has been built or run as an app yet**, on any OS. Code signing,
-  notarisation and the release workflow need Spreix's own certificates and secrets before a release.
+- Built and run end to end on Linux with real models: a recorded call, live transcript, notes, slides read from the
+  screen, dictation into another app, reading aloud and sync to an S3-compatible bucket. Screenshots, recordings and
+  what each showed: [docs/PROOF.md](docs/PROOF.md).
+- Not built or run on a Mac or Windows PC yet. Code signing, notarisation and the release workflow need Spreix's own
+  certificates and secrets.
 - `ios/` holds an iPhone app that records, transcribes and writes notes on the phone and syncs with the computer over
-  Wi-Fi. It has not been built yet either.
+  Wi-Fi. It has not been built.
 
 ## Where data is stored
 

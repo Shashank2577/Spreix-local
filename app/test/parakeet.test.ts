@@ -63,6 +63,10 @@ describe("Parakeet's tokens as lines", () => {
     const segs = parakeetSegments(tokens)
     expect(wholeSegments(segs).map((s) => s.text)).toEqual(segs.map((s) => s.text))
   })
+  it('keeps a written-out number apart from a plain word before it, but not from a code like Q3', () => {
+    const t = [tok('▁would', 0, 0.2), tok('▁be', 0.2, 0.3), tok('$', 0.3, 0.35), tok('12', 0.35, 0.5), tok('▁than', 0.6, 0.7), tok('200', 0.7, 0.8), tok('▁a', 0.9, 0.95), tok('10', 0.95, 1), tok('%', 1, 1.05), tok('▁Q', 1.1, 1.2), tok('3', 1.2, 1.3), tok('.', 1.3, 1.3)]
+    expect(parakeetSegments(t).map((s) => s.text)).toEqual([' would be $12 than 200 a 10% Q3.'])
+  })
   it('nothing heard is no lines; control pieces are not text', () => {
     expect(parakeetSegments([])).toEqual([])
     expect(parakeetSegments([tok('<unk>', 0, 0.1), tok('▁Hi', 0.2, 0.4)]).map((s) => s.text)).toEqual([' Hi'])

@@ -27,6 +27,8 @@ import { RecordingTime } from '../components/RecordingTime'
 import { MicToggle, MicFeedback } from '../components/MicToggle'
 import { RecordingAction } from '../components/RecordingAction'
 import { ShareMenu } from '../components/ShareMenu'
+import { NoteSlides } from '../components/NoteSlides'
+import { ReadAloudButton } from '../components/VoiceSettings'
 import { NoteMenu, summaryAction } from '../components/NoteMenu'
 import { DeleteNote } from '../components/DeleteNote'
 import { openAudioUpload } from '../components/AudioUpload'
@@ -421,6 +423,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
                 </div>
               </div>
               {transcribing&&<TranscriptionControl state={m.transcriptionState!} onStop={()=>void window.spreix.transcript.stop(id).catch(()=>toasts.add({title:t("Spreix Local couldn't transcribe this file.")}))}/>}
+              {(hasSummary || !!notes.mine.trim()) && <ReadAloudButton testId="note-read-aloud" className="workspace-button" text={() => (shown === 'enhanced' && notes.enhanced ? notes.enhanced : notes.mine)} />}
               <ShareMenu id={id} shown={shown} status={notes.status} hasEnhanced={notes.enhanced != null} beforeUse={saveAll} />
             </div>
           </div>
@@ -454,6 +457,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
             {primary === 'transcript' && <div ref={setTranscriptToolbar} className="note-primary-tools" />}
             <span data-testid="note-tab-indicator" className="note-tab-indicator" aria-hidden="true" />
           </div>
+          <NoteSlides id={id} />
         </header>
         {readFailed && <InlineError testId="note-read-error" retry={retryRead} />}
         <div ref={readingArea} className="note-reading-area">

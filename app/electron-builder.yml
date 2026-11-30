@@ -54,6 +54,11 @@ asarUnpack:
   # the notes model's engine loads native binaries; they can't run from inside the asar archive
   - "**/node_modules/node-llama-cpp/**"
   - "**/node_modules/@node-llama-cpp/**"
+  # Mirage's engine is called through koffi (screen/mirage.ts); the reading voice runs on onnxruntime-node (voice/index.ts)
+  - "**/node_modules/koffi/**"
+  - "**/node_modules/onnxruntime-node/**"
+  - "**/node_modules/sharp/**"
+  - "**/node_modules/@img/**"
 mac:
   # a platform's files list replaces the one above, so it repeats it
   files:

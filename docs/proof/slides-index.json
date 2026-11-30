@@ -1,0 +1,28 @@
+{
+  "slides": [
+    {
+      "file": "slide-0001.png",
+      "atMs": 6058,
+      "text": "Slides\n<\nC\nabout-blank\nNorthwind  Acme weekly call",
+      "scene": "white, screenshot"
+    },
+    {
+      "file": "slide-0002.png",
+      "atMs": 18071,
+      "text": "Slides\nK\nabout-blank\nQ3 Pricing Proposal\nTeam plan: $12 per seat / month\nEnterprise: 10% off above 200 seats\nAnnual billing, cancel any time",
+      "scene": "webpage, white, screenshot"
+    },
+    {
+      "file": "slide-0003.png",
+      "atMs": 36070,
+      "text": "Slides\nabout-blank\nTimeline\nContract draft: Friday, Dec 4\nSecurity questionnaire: next week\nLaunch: January 15, 2027",
+      "scene": "computer screen, software interface"
+    },
+    {
+      "file": "slide-0004.png",
+      "atMs": 52074,
+      "text": "Slides\nabout-blank\nOpen questions\nSingle sign-on (SAML) in release 1?\nEngineering to confirm by Wednesday\nData residency: EU region",
+      "scene": "computer screen, screenshot"
+    }
+  ]
+}
