@@ -21,6 +21,10 @@ on:
         description: Add Windows and Linux to this draft release (e.g. v0.3.0) that holds a Mac built by hand; empty = only build
         type: string
         default: ''
+      publish:
+        description: Publish a release tagged v<the app's version> at this commit (for when a tag can't be pushed)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -33,15 +37,27 @@ jobs:
       build: ${{ steps.plan.outputs.build }}
       mac: ${{ steps.plan.outputs.mac }}
       ref: ${{ steps.plan.outputs.ref }}
+      tag: ${{ steps.plan.outputs.tag }}
+      publish: ${{ steps.plan.outputs.publish }}
     steps:
+      - uses: actions/checkout@v4
       - id: plan
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           DRAFT: ${{ inputs.draft }}
+          PUBLISH: ${{ inputs.publish }}
         run: |
           # every release, drafts too (a tag lookup doesn't find drafts)
           release() { gh api "repos/$REPO/releases" --paginate --jq ".[] | select(.tag_name == \"$1\")"; }
+          # the release's tag: the pushed one, or v<version> for a run by hand that publishes
+          if [ "$GITHUB_EVENT_NAME" = push ]; then echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"; echo "publish=true" >> "$GITHUB_OUTPUT"
+          else echo "tag=v$(jq -r .version app/package.json)" >> "$GITHUB_OUTPUT"; echo "publish=${PUBLISH:-false}" >> "$GITHUB_OUTPUT"; fi
+          if [ "$GITHUB_EVENT_NAME" != push ] && [ "$PUBLISH" = true ]; then
+            t="v$(jq -r .version app/package.json)"
+            [ -z "$(release "$t")" ] || { echo "::error::$t has a release already: raise the version"; exit 1; }
+            echo "build=true" >> "$GITHUB_OUTPUT"; echo "mac=true" >> "$GITHUB_OUTPUT"; echo "ref=" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             if [ -n "$(release "$GITHUB_REF_NAME")" ]; then
               echo "::notice::$GITHUB_REF_NAME already has a release (published from a draft): nothing to build"
@@ -185,7 +201,7 @@ jobs:
   # only a pushed tag publishes, and only once all three built; a run by hand never does
   publish:
     needs: [plan, other]
-    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.plan.outputs.build == 'true'
+    if: needs.plan.outputs.publish == 'true' && needs.plan.outputs.build == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -195,6 +211,7 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.plan.outputs.tag }}
         run: |
           ls -la files
           # the website's copies are there and identical, and installed copies keep updating from the plain names
@@ -207,12 +224,12 @@ jobs:
           grep -q 'SpreixLocal-windows-x64\.exe' latest.yml && grep -q 'SpreixLocal-linux-x86_64\.AppImage' latest-linux.yml || { echo "::error::latest*.yml lost the installer"; exit 1; }
           if grep -q -- '-setup\.' latest*.yml; then echo "::error::latest*.yml must not name the website's copies"; exit 1; fi
           cd ..
-          gh release create "${{ github.ref_name }}" files/* --repo "${{ github.repository }}" --title "Spreix Local ${GITHUB_REF_NAME#v}" --generate-notes --latest
+          gh release create "$TAG" files/* --repo "${{ github.repository }}" --target "$GITHUB_SHA" --title "Spreix Local ${TAG#v}" --generate-notes --latest
 
   # the Mac joins the published release once it is built (it may take longer than Windows and Linux)
   publish-mac:
     needs: [plan, build, publish]
-    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.plan.outputs.build == 'true'
+    if: needs.plan.outputs.publish == 'true' && needs.plan.outputs.build == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -222,9 +239,10 @@ jobs:
       - name: Add the Mac to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.plan.outputs.tag }}
         run: |
           ls -la files
-          gh release upload "${{ github.ref_name }}" files/* --repo "${{ github.repository }}"
+          gh release upload "$TAG" files/* --repo "${{ github.repository }}"
 
   # a draft with a Mac built by hand gets the Windows and Linux files; it stays a draft
   draft:
