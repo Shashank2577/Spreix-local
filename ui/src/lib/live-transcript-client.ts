@@ -21,6 +21,7 @@
  */
 
 import { apiFetch as spreixFetch } from '@/lib/http';
+import { isLocal } from '@/lib/local';
 import { isLiveTerminalStatus, type LiveSegmentDTO } from '@/lib/live-transcript';
 
 export const LIVE_POLL_MS = 3_000;
@@ -162,6 +163,11 @@ export function connectLiveTranscript(
     }
   };
 
+  // Spreix Local answers on its own scheme, which EventSource cannot open: poll there.
+  if (isLocal()) {
+    startPolling();
+    return close;
+  }
   try {
     source = new EventSource(`/api/recordings/${recordingId}/live`);
     handlers.onTransport('sse');

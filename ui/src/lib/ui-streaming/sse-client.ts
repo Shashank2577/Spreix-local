@@ -13,6 +13,7 @@
  * error) is read as JSON, so callers get one code path either way.
  */
 
+import { apiFetch } from '@/lib/http';
 export interface StageEvent {
   id: string;
   label: string;
@@ -131,7 +132,8 @@ async function failure(res: Response): Promise<ChatStreamError> {
  * event's data when streamed). `onStage` fires for each stage as it arrives.
  */
 export async function postChat<T = unknown>({ url, body, onStage, signal, idleTimeoutMs = DEFAULT_IDLE_TIMEOUT_MS, fetchImpl }: PostChatOptions): Promise<T> {
-  const doFetch = fetchImpl ?? fetch;
+  // apiFetch, not fetch: a relative /api path has no server under file://, capacitor:// or Spreix Local
+  const doFetch = fetchImpl ?? apiFetch;
   const ctrl = new AbortController();
   let timedOut = false;
   let timer: ReturnType<typeof setTimeout> | undefined;

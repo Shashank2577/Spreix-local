@@ -6,7 +6,8 @@
   "main": "out/main/index.js",
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "build": "node scripts/native.mjs && electron-vite build",
+    "build": "node scripts/native.mjs && electron-vite build && npm run ui",
+    "ui": "npm --prefix ../ui ci --no-audit --no-fund && npm --prefix ../ui run build:local",
     "test": "vitest run",
     "e2e": "node scripts/native.mjs && electron-vite build && playwright test",
     "native": "node scripts/native.mjs",

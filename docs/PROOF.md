@@ -56,3 +56,19 @@ because the voice was downloaded and the whole text was made before playback sta
   own windows out.
 - Reading aloud should start playing after the first sentence instead of after the whole text.
 - The translations of the new strings (31 languages) were machine-written and need a native speaker's review.
+
+## The Spreix screens on the local engine (Linux, real models)
+
+Recorded through the Spreix interface with Parakeet (speech), Gemma 4 E4B (notes, analysis, Ask) and Mirage (slides), all on this computer, no sign-in, no network after setup. Screenshots in `docs/proof/spreix-ui/`.
+
+| Screen | What it shows | File |
+| --- | --- | --- |
+| Record | start a meeting from the Spreix shell | 01-record.png |
+| Live | the transcript as people talk, named speakers | 02-live.png |
+| Stopped / recording | summary, key topics, decisions with quotes, action items, screen moments, audio | 03-stopped.png, 06-recording.png |
+| Transcript | full transcript with speakers | 07-transcript.png |
+| Home, Library | meetings on this computer | 04-home.png, 05-library.png |
+| Tasks | action items from every meeting | 08-tasks.png |
+| Ask | a question answered from the meeting | 10-ask-answer.png |
+| Search | meetings and transcript passages | 12-search.png |
+| Settings | name, dictation, screen capture, voice, optional sync | 11-settings.png |

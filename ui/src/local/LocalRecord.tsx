@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Mic, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/v2/button';
@@ -17,6 +17,8 @@ export function LocalRecord() {
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [settingUp, setSettingUp] = useState(false);
+  useEffect(() => { void apiFetch('/api/local/setup').then((r) => r.json()).then((j) => setSettingUp(j.data?.phase !== 'ready')).catch(() => {}); }, []);
   const start = async () => {
     setBusy(true); setError(null);
     try {
@@ -41,6 +43,7 @@ export function LocalRecord() {
           <Button data-testid="local-record-start" variant="accent" className="mt-4 w-full gap-2" disabled={busy} onClick={() => void start()}>
             <Mic className="h-4 w-4" /> {busy ? 'Starting…' : 'Start recording'}
           </Button>
+          {settingUp && <p data-testid="local-record-setup" className="mt-3 text-[13px] text-[var(--ink-2)]">Speech recognition is still setting up on this computer. You can record now: the transcript is written once it is ready.</p>}
           {error && <p role="alert" className="mt-3 text-[13px] text-[var(--danger,#DC2626)]">{error}</p>}
         </div>
         <p className="flex items-center gap-2 text-[12px] text-[var(--ink-3)]"><Lock className="h-3.5 w-3.5" /> Audio, transcript and notes stay on this computer.</p>

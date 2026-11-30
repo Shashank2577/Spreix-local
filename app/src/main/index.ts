@@ -90,7 +90,7 @@ import { hookCloudSync } from './sync/ipc'
 import { hookDictation } from './dictation'
 import { ask as askMeeting } from './chat'
 import { API_SCHEME, createLocalApi, mixTracks } from './localApi'
-import { analyse } from './analysis'
+import { analyse, analysisCurrent } from './analysis'
 import { hookVoice } from './voice'
 import { hookScreenCapture, readIndex as readSlideIndex, slidesForNotes } from './screen/capture'
 import { hookFolders } from './foldersIpc'
@@ -828,19 +828,27 @@ app.whenReady().then(() => {
     removed: id => { for (const w of BrowserWindow.getAllWindows()) w.webContents.send('audio:deleted', id) },
     ...(automatic ? { keep: endedAt => keepsRecording(loadSettings(settingsFile), endedAt) } : {}),
   })
+  // the Spreix analysis (summary, topics, decisions, action items) from a meeting's notes, through the model queue
+  const analyseLater = (id: string) => void queue.enqueue(async (signal) => {
+    const m = store.meeting(id)
+    if (!m || signal.aborted) return
+    const llm = await model.llm(signal)
+    await analyse({ llm, meeting: m, notes: store.notes(id), segments: store.segments(id), dir: join(userDataDir(), 'meetings', id), people: [me(), ...m.attendees.map((a) => a.name ?? '').filter(Boolean)] })
+      .catch((e) => console.error('ANALYSIS failed', id, e))
+    win?.webContents.send('meetings:changed')
+  }, 'enhance', id).catch(() => {})
+  // meetings whose notes were written before (or changed since) their analysis: analysed once the model is there
+  setTimeout(() => {
+    for (const m of store.meetings({ limit: 500 })) {
+      const n = store.notes(m.id)
+      if (m.trashedAt == null && m.state === 'done' && n.enhanced && !analysisCurrent(join(userDataDir(), 'meetings', m.id), n)) analyseLater(m.id)
+    }
+  }, 5000)
   const notes = hookNotes({
     slides: (id) => slidesForNotes(readSlideIndex(join(userDataDir(), 'meetings', id))),
     summarized: id => {
       folderSuggestions.schedule(id); void removeRecording(id, true)
-      // the Spreix analysis (summary, topics, decisions, action items) from the notes just written
-      void queue.enqueue(async (signal) => {
-        const m = store.meeting(id)
-        if (!m || signal.aborted) return
-        const llm = await model.llm(signal)
-        await analyse({ llm, meeting: m, notes: store.notes(id), segments: store.segments(id), dir: join(userDataDir(), 'meetings', id), people: [me(), ...m.attendees.map((a) => a.name ?? '').filter(Boolean)] })
-          .catch((e) => console.error('ANALYSIS failed', id, e))
-        win?.webContents.send('meetings:changed')
-      }, 'enhance', id).catch(() => {})
+      analyseLater(id)
     },
     // Windows and Linux: a note waiting while the model loads says so (a Mac shows what it always did)
     showLoading: platform !== 'darwin',
@@ -1150,6 +1158,8 @@ app.whenReady().then(() => {
   setup.onState(() => void transcribeWaiting())
   // at launch too, when the model is already in and setup has nothing new to say
   void transcribeWaiting()
+  // and when a recording stops: one started while setup was still checking waits for nothing else
+  onMeetingStop(() => { setTimeout(() => void transcribeWaiting(), 3000) })
   // tests: a recorded meeting back to "recorded before the speech model was in", and the catch-up run now
   if (isFake()) Object.assign(((globalThis as Record<string, unknown>).__fake__ ??= {}) as object, {
     untranscribe: () => { const id = store.meetings({ limit: 1 })[0].id; store.deleteSegments(store.segments(id).map((x) => x.id)); store.updateMeeting(id, { transcriptionPending: true }); return id },

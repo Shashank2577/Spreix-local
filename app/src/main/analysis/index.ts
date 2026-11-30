@@ -12,13 +12,13 @@ import type { Meeting, Notes, Segment } from '../store'
  */
 
 export const ANALYSIS_FILE = 'analysis.json'
-export const ANALYSIS_VERSION = 1
+export const ANALYSIS_VERSION = 2
 
 export const analysisSchema = {
   type: 'object',
   properties: {
     executiveSummary: { type: 'string' },
-    keyTopics: { type: 'array', maxItems: 6, items: { type: 'object', properties: { topic: { type: 'string' }, importance: { type: 'integer', minimum: 1, maximum: 10 }, context: { type: 'string' } }, required: ['topic', 'importance', 'context'] } },
+    keyTopics: { type: 'array', minItems: 1, maxItems: 6, items: { type: 'object', properties: { topic: { type: 'string' }, importance: { type: 'integer', minimum: 1, maximum: 10 }, context: { type: 'string' } }, required: ['topic', 'importance', 'context'] } },
     decisions: { type: 'array', maxItems: 8, items: { type: 'string' } },
     risks: { type: 'array', maxItems: 6, items: { type: 'string' } },
     openQuestions: { type: 'array', maxItems: 6, items: { type: 'string' } },
@@ -50,7 +50,7 @@ export function analysisPrompt(m: Pick<Meeting, 'title'>, notes: string, people:
     '- risks: risks, blockers or concerns raised. Empty when there were none.',
     '- openQuestions: questions left open. Empty when there were none.',
     '- actionItems: what someone said they will do: title as a short imperative ("Send the contract draft"), owner the person\'s name or "You" (empty when not known), due as said ("Friday", empty when not said), priority high, medium or low.',
-    'Never make anything up. Write in the language of the notes.',
+    'Fill every list the notes support: each "## " section of the notes is a key topic, and each bullet under "Next steps" is an action item. Never make anything up. Write in the language of the notes.',
   ].join('\n')
 }
 
@@ -96,6 +96,29 @@ export function readAnswer(raw: string, segments: Segment[], meetingId: string):
   }
 }
 
+/**
+ * What the notes' own shape says, without the model: each "## " section is a topic (its first bullet the context), and
+ * each bullet under "## Next steps" an action item ("- **Name:** what, by when"). Used where the model's lists are empty.
+ */
+export function notesStructure(md: string): { topics: AnalysisData['keyTopics']; actions: Array<{ title: string; owner: string | null; due: string | null }> } {
+  const topics: AnalysisData['keyTopics'] = [], actions: Array<{ title: string; owner: string | null; due: string | null }> = []
+  let section: string | null = null, first = true
+  const plain = (s: string) => s.replace(/\*\*/g, '').replace(/\s+\(on screen\)/gi, '').trim()
+  for (const line of md.split('\n')) {
+    const h = /^##\s+(.+)$/.exec(line.trim())
+    if (h) { section = plain(h[1]); first = true; if (!/^next steps$/i.test(section)) topics.push({ topic: section, importance: Math.max(1, 10 - topics.length), context: '' }); continue }
+    const b = /^\s*[-*]\s+(.+)$/.exec(line)
+    if (!b || !section) continue
+    if (/^next steps$/i.test(section)) {
+      const m = /^\*\*([^*]+?):?\*\*:?\s*(.+)$/.exec(b[1].trim())
+      const rest = plain(m ? m[2] : b[1])
+      const by = /,?\s+by\s+([^,.]+)[.]?$/i.exec(rest)
+      actions.push({ title: (by ? rest.slice(0, by.index) : rest).replace(/[.]$/, '').trim(), owner: m ? plain(m[1]) : null, due: by ? by[1].trim() : null })
+    } else if (first) { topics[topics.length - 1].context = plain(b[1]); first = false }
+  }
+  return { topics: topics.slice(0, 6), actions: actions.slice(0, 10) }
+}
+
 export const notesHash = (n: Notes) => createHash('sha256').update(n.enhanced ?? '').digest('hex').slice(0, 16)
 
 export function readAnalysis(dir: string): StoredAnalysis | null {
@@ -109,6 +132,12 @@ export async function analyse(d: { llm: Llm; meeting: Meeting; notes: Notes; seg
   const t0 = performance.now()
   const raw = await d.llm.chat(prompt, () => {}, { maxTokens: 1400, temperature: 0.2, schema: analysisSchema })
   const data = readAnswer(raw, d.segments, d.meeting.id)
+  // the notes' own sections and next steps where the model left a list empty
+  if (data) {
+    const own = notesStructure(d.notes.enhanced)
+    if (!data.keyTopics.length || (data.keyTopics.length < own.topics.length && data.keyTopics.every((t) => !t.context))) data.keyTopics = own.topics
+    if (!data.actionItems.length) data.actionItems = own.actions.map((a, i) => ({ id: `${d.meeting.id}:task:${i + 1}`, title: a.title, owner: a.owner, due: a.due, priority: 'medium' as const, evidence: bestLine(a.title, d.segments.filter((s) => !s.hidden)) }))
+  }
   if (!data) { console.warn('ANALYSIS', `the model's answer for ${d.meeting.id} was not usable`); return false }
   const out: StoredAnalysis = { version: ANALYSIS_VERSION, createdAt: new Date().toISOString(), notesHash: notesHash(d.notes), data }
   const file = join(d.dir, ANALYSIS_FILE)

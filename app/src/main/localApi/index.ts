@@ -196,7 +196,7 @@ export function createLocalApi(d: LocalApiDeps) {
     if (url.searchParams.get('conversationId')) {
       return json({ data: { id: m.id, messages: turns.flatMap((t) => [
         { id: `q${t.id}`, role: 'user', content: t.question, createdAt: iso(m.startedAt) },
-        { id: `a${t.id}`, role: 'assistant', content: t.answer, citations: [], createdAt: iso(m.startedAt) },
+        { id: `a${t.id}`, role: 'assistant', content: t.answer.replace(/\*\*(.+?)\*\*/g, '$1'), citations: [], createdAt: iso(m.startedAt) },
       ]) } })
     }
     return json({ data: turns.length ? [{ id: m.id }] : [] })
@@ -214,18 +214,22 @@ export function createLocalApi(d: LocalApiDeps) {
     const run = async (stage: (label: string) => void) => {
       let answer = ''
       for await (const t of d.ask(m.id, question, history, stage)) answer += t
-      answer = answer.trim()
+      // the Spreix panel shows answers as plain text: no Markdown marks
+      answer = answer.replace(/\*\*(.+?)\*\*/g, '$1').trim()
       d.store.setChatAnswer(turn, answer)
       return { response: { content: answer || "I couldn't find that in this meeting.", citations: [], groundingStatus: null, suggestedQuestions: [] }, conversationId: m.id }
     }
     if (!streaming) { try { return json(await run(() => {})) } catch (e) { d.store.deleteChatTurn(turn); return fail(500, 'E5000', (e as Error).message) } }
     const stream = new ReadableStream<Uint8Array>({
       async start(c) {
+        // the model can take minutes to load and read on a slow computer: say so every 15 s, so the screen never gives up
+        let label = 'Reading the meeting on this computer'
+        const beat = setInterval(() => { try { c.enqueue(frame('stage', { id: 'step', label })) } catch { /* closed */ } }, 15_000)
         try {
-          c.enqueue(frame('stage', { id: 'model', label: 'Reading the meeting on this computer' }))
-          const out = await run((label) => c.enqueue(frame('stage', { id: 'step', label })))
+          c.enqueue(frame('stage', { id: 'model', label }))
+          const out = await run((l) => { label = l; c.enqueue(frame('stage', { id: 'step', label })) })
           c.enqueue(frame('answer', out))
-        } catch (e) { d.store.deleteChatTurn(turn); c.enqueue(frame('error', { message: (e as Error).message })) }
+        } catch (e) { d.store.deleteChatTurn(turn); c.enqueue(frame('error', { message: (e as Error).message })) } finally { clearInterval(beat) }
         c.close()
       },
     })
@@ -270,12 +274,19 @@ export function createLocalApi(d: LocalApiDeps) {
   on('GET', '/api/search/global', ({ url }) => {
     const q = (url.searchParams.get('q') ?? '').trim()
     const limit = Math.min(20, Number(url.searchParams.get('limit')) || 8)
-    if (q.length < 2) return json({ recordings: [], projects: [], documents: [] })
+    if (q.length < 2) return json({ recordings: [], projects: [], documents: [], vectors: [], moments: [] })
     const seen = new Set<string>(), out: Array<{ id: string; title: string; projectId: null; createdAt: string | null }> = []
     const add = (m: Meeting | null | undefined) => { if (m && !seen.has(m.id) && m.trashedAt == null && m.state !== 'prepared') { seen.add(m.id); out.push({ id: m.id, title: m.title || 'Untitled meeting', projectId: null, createdAt: iso(m.startedAt) }) } }
     for (const m of all()) if (m.title.toLowerCase().includes(q.toLowerCase())) add(m)
-    for (const hit of d.store.search(q, 50)) add(d.store.meeting(hit.meetingId))
-    return json({ recordings: out.slice(0, limit), projects: [], documents: [] })
+    // the passages that match, from notes and transcripts, as the search box shows them
+    const vectors: Array<{ documentId: string; content: string; score: number; source: 'recording'; sourceId: string; startSeconds: null; sourceTitle: string | null }> = []
+    for (const [i, hit] of d.store.search(q, 50).entries()) {
+      const m = d.store.meeting(hit.meetingId)
+      if (!m || m.trashedAt != null || m.state === 'prepared') continue
+      add(m)
+      if (vectors.length < limit) vectors.push({ documentId: `${m.id}:${i}`, content: hit.snippet.replace(/[\u0002\u0003]/g, ''), score: 1 - i / 100, source: 'recording', sourceId: m.id, startSeconds: null, sourceTitle: m.title || 'Untitled meeting' })
+    }
+    return json({ recordings: out.slice(0, limit), projects: [], documents: [], vectors, moments: [] })
   })
 
   // ── what exists only in the cloud: empty, so the screens show their empty states ──
