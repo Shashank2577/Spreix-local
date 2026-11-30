@@ -131,7 +131,7 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           extra=""
-          if [ -n "$CSC_LINK" ]; then [ -n "$APPLE_ID" ] && extra="-c.mac.notarize=true"; else export CSC_IDENTITY_AUTO_DISCOVERY=false; unset CSC_LINK CSC_KEY_PASSWORD; extra="-c.dmg.sign=false -c.mac.identity=- -c.mac.notarize=false"; fi
+          if [ -n "$CSC_LINK" ]; then [ -n "$APPLE_ID" ] && extra="-c.mac.notarize=true"; else export CSC_IDENTITY_AUTO_DISCOVERY=false; unset CSC_LINK CSC_KEY_PASSWORD; extra="-c.dmg.sign=false -c.mac.identity=- -c.mac.notarize=false -c.mac.hardenedRuntime=false"; fi
           cd app && pnpm exec electron-builder --mac --publish never $extra
       # the app holds only the built code: a source folder inside means the build settings weren't applied
       - name: Check the app
@@ -140,7 +140,12 @@ jobs:
         run: |
           node app/scripts/asar-check.mjs "app/dist/mac-arm64/Spreix Local.app/Contents/Resources/app.asar"
           pnpm -C app exec electron scripts/engine-smoke.cjs "dist/mac-arm64/Spreix Local.app/Contents/Resources/app.asar"
-          if [ "$SIGNED" = true ]; then codesign --verify --deep --strict "app/dist/mac-arm64/Spreix Local.app"; fi
+          codesign --verify --deep --strict "app/dist/mac-arm64/Spreix Local.app"
+          # it really opens: macOS loads Electron's framework (a signature it refuses stops it here), and it keeps running
+          "app/dist/mac-arm64/Spreix Local.app/Contents/MacOS/Spreix Local" --user-data-dir="$RUNNER_TEMP/launch-check" > "$RUNNER_TEMP/launch.log" 2>&1 &
+          pid=$!; sleep 20
+          if ! kill -0 $pid 2>/dev/null; then cat "$RUNNER_TEMP/launch.log"; echo "::error::the packaged app quit at launch"; exit 1; fi
+          kill $pid; echo "the packaged app launched and kept running"
       # the speech programs as packaged (and signed): whisper-server is there, and parakeet-server reads a clip with the
       # model the catalog pins, the way a Mac runs it (Metal). A runner whose graphics can't do that says so and is
       # checked on the processor instead; every Mac also tries it on its own graphics before using it (setup.ts)
