@@ -169,8 +169,9 @@ function openExternally(url: string) {
 let updateWidgetVisibility = () => {}
 let recordingPillChanged = (_on: boolean) => {}
 let sendWidgetTranscript = (_channel: string, _value: unknown) => {}
-/** the page the main window shows: the Spreix screens (ui/, built into out/ui), or the base app's with SPREIX_UI=classic */
-const mainPage = () => process.env.SPREIX_UI === 'classic' ? join(__dirname, '../renderer/index.html') : join(__dirname, '../ui/index.html')
+/** the web screens (ui/, built into out/ui) instead of the desktop ones: SPREIX_UI=web, for trying them only */
+const WEB_UI = process.env.SPREIX_UI === 'web'
+const mainPage = () => WEB_UI ? join(__dirname, '../ui/index.html') : join(__dirname, '../renderer/index.html')
 function createWindow() {
   // the size and place it was left at (windowState.ts); test runs (fake mode) always start at the default, so one
   // test's resize never carries into the next
@@ -325,7 +326,7 @@ function goTo(next: string, resume = false) {
   if (!win) createWindow()
   win?.webContents.send('nav:go', route, resumeRequested)
   // the Spreix screens route by hash: a note opens as its live page while it records, else as the recording
-  if (process.env.SPREIX_UI !== 'classic' && win) {
+  if (WEB_UI && win) {
     const w = win, hash = spreixRoute(next)
     const go = () => { if (!w.isDestroyed()) void w.webContents.executeJavaScript(`location.hash = ${JSON.stringify(hash)}`).catch(() => {}) }
     if (w.webContents.isLoading()) w.webContents.once('did-finish-load', go); else go()
@@ -842,16 +843,17 @@ app.whenReady().then(() => {
     ...(automatic ? { keep: endedAt => keepsRecording(loadSettings(settingsFile), endedAt) } : {}),
   })
   // the Spreix analysis (summary, topics, decisions, action items) from a meeting's notes, through the model queue
-  const analyseLater = (id: string) => void queue.enqueue(async (signal) => {
+  // only the web screens read it: the desktop ones show the notes themselves, so no second pass of the model per meeting
+  const analyseLater = (id: string) => void (WEB_UI && queue.enqueue(async (signal) => {
     const m = store.meeting(id)
     if (!m || signal.aborted) return
     const llm = await model.llm(signal)
     await analyse({ llm, meeting: m, notes: store.notes(id), segments: store.segments(id), dir: join(userDataDir(), 'meetings', id), people: [me(), ...m.attendees.map((a) => a.name ?? '').filter(Boolean)] })
       .catch((e) => console.error('ANALYSIS failed', id, e))
     win?.webContents.send('meetings:changed')
-  }, 'enhance', id).catch(() => {})
+  }, 'enhance', id).catch(() => {}))
   // meetings whose notes were written before (or changed since) their analysis: analysed once the model is there
-  setTimeout(() => {
+  if (WEB_UI) setTimeout(() => {
     for (const m of store.meetings({ limit: 500 })) {
       const n = store.notes(m.id)
       if (m.trashedAt == null && m.state === 'done' && n.enhanced && !analysisCurrent(join(userDataDir(), 'meetings', m.id), n)) analyseLater(m.id)

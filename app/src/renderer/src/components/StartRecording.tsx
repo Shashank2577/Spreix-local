@@ -2,7 +2,7 @@ import { openAudioUpload } from './AudioUpload'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Menu } from '@base-ui/react/menu'
-import { ChevronDown, Upload, Mic } from './Icons'
+import { ChevronDown, Upload, Mic, Check } from './Icons'
 import { toasts } from './TrashToast'
 import { t } from '../../../shared/i18n'
 import { resumesNote } from '../../../shared/agendaNote'
@@ -21,6 +21,8 @@ export function StartRecording({ folderId, onUploaded, onGone, emptyActions, tes
   const [events, setEvents] = useState<AgendaEvent[]>([])
   const [now, setNow] = useState(Date.now)
   const [open, setOpen] = useState(false)
+  // the screen during the meeting: each new slide or shared screen is kept and read (Settings → Screen has the details)
+  const [screen, setScreen] = useState<boolean>()
   const root = useRef<HTMLDivElement>(null)
   const seq = useRef(0)
   const today = useDay()
@@ -71,6 +73,7 @@ export function StartRecording({ folderId, onUploaded, onGone, emptyActions, tes
   }
   const choices = recordingChoices(events, now)
   useEffect(() => { if (recording !== false) setOpen(false) }, [recording])
+  useEffect(() => { const sc = window.spreix.screenCapture; if (sc) void sc.get().then((s) => setScreen(s.on)).catch(() => {}) }, [open])
   if (recording !== false || !actions) return null
   const live = choices.filter(event => eventPhase(event, now) === 'live')
   const event = live.length === 1 ? live[0] : undefined
@@ -106,6 +109,11 @@ export function StartRecording({ folderId, onUploaded, onGone, emptyActions, tes
           {choices.length > 0 && <Menu.Separator className="recording-menu-separator" />}
           <Menu.Item data-testid="recording-unattached" disabled={starting} onClick={() => void start(null)}><Mic className="flex-none" size={14} aria-hidden="true" />{t('New recording')}</Menu.Item>
           <Menu.Item data-testid="recording-upload" disabled={starting} onClick={() => { setOpen(false); void openAudioUpload(onUploaded) }}><Upload size={14} aria-hidden="true" />{t('Upload a file')}</Menu.Item>
+          <Menu.Separator className="recording-menu-separator" />
+          <Menu.CheckboxItem data-testid="recording-screen" checked={!!screen} closeOnClick={false} disabled={screen === undefined}
+            onCheckedChange={(on) => { setScreen(on); void window.spreix.screenCapture.set({ on }).then((s) => setScreen(s.on)) }}>
+            <span className="recording-check" aria-hidden="true">{screen && <Check size={13} />}</span>{t('Capture the screen too')}
+          </Menu.CheckboxItem>
         </Menu.Popup>
       </Menu.Positioner>
     </Menu.Portal>

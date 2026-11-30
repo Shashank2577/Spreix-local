@@ -106,7 +106,7 @@ export function enhancePrompt(i: PromptInput): string {
     ] : [transcriptHead + i.transcript, '</transcript>']),
     // after the transcript, so what was read ahead during the meeting still holds
     ...(i.slides?.trim() ? ['', 'What was shown on the screen during the meeting, read from it (the time it appeared, then its text):', '<screen>', i.slides.trim(), '</screen>',
-      'Use the screen for exact names, numbers, prices and dates. Facts that were only on the screen (a date, a figure, an open item on a slide) belong in the notes too, in the topic they fit, marked "(on screen)". What people said still decides what was agreed.'] : []),
+      'Use the screen for exact names, numbers, prices and dates. Facts that were only on the screen (a date, a figure, an open item on a slide) belong in the notes too, in the topic they fit (never label where a fact came from). What people said still decides what was agreed.'] : []),
     '',
     'Write the notes for this meeting, which just ended, for "You" to read later: the work that was talked about, what was decided, and who will do what.',
     '',

@@ -218,7 +218,7 @@ it('translates recording deletion and retention in every locale', () => {
 })
 
 it('translates the context selector search in every locale', () => {
-  for (const key of ['Search…', 'Search meetings and folders']) {
+  for (const key of ['Search…', 'Search meetings and projects']) {
     expect(keys).toContain(key)
     for (const { id } of LOCALES) {
       expect(load(id)[key]).toBeTypeOf('string')
@@ -242,7 +242,7 @@ it('translates additional context results and their singular form', () => {
 
 
 it('translates scope labels and actions in every locale', () => {
-  for (const key of ['All meetings', 'Choose meetings or folders', 'In this chat', 'and {count} others', 'and {count} more', 'Clear']) {
+  for (const key of ['All meetings', 'Choose meetings or projects', 'In this chat', 'and {count} others', 'and {count} more', 'Clear']) {
     expect(keys).toContain(key)
     for (const { id } of LOCALES) {
       expect(load(id)[key]).toBeDefined()

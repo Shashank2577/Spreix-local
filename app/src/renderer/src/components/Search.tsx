@@ -112,7 +112,7 @@ export function Search({ folder, folders, onOpen, onNavigate, onSettingsChange, 
     { id: 'settings', synonyms: ['preferences', 'prefs'], label: t('Settings'), group: t('Go to'), Icon: Settings, run: () => navigate('/settings'), shortcut: keys('⌘,') },
     { id: 'shortcuts', label: t('Keyboard shortcuts'), group: t('Go to'), Icon: Keyboard, run: onShortcuts, shortcut: keys('⌘/') },
     { id: 'sidebar', label: sidebarCollapsed ? t('Show Sidebar') : t('Hide Sidebar'), group: t('Go to'), synonyms: [t('View')], Icon: PanelLeft, run: onToggleSidebar, shortcut: keys('⌃⌘S') },
-    ...(folders ?? []).map((f) => ({ id: `folder-${f.id}`, label: f.name, group: t('Go to'), synonyms: [t('Folders')], Icon: FolderIcon, folder: f, run: () => navigate(`/folder/${f.id}`) })),
+    ...(folders ?? []).map((f) => ({ id: `folder-${f.id}`, label: f.name, group: t('Go to'), synonyms: [t('Projects')], Icon: FolderIcon, folder: f, run: () => navigate(`/folder/${f.id}`) })),
     { id: 'theme-light', synonyms: ['theme', 'appearance', 'mode', 'light'], label: t('Light theme'), group: t('Appearance'), Icon: Sun, run: () => settingsAction(() => window.spreix.settings.setTheme('light')) },
     { id: 'theme-dark', synonyms: ['theme', 'appearance', 'mode', 'dark'], label: t('Dark theme'), group: t('Appearance'), Icon: Moon, run: () => settingsAction(() => window.spreix.settings.setTheme('dark')) },
     { id: 'theme-system', synonyms: ['theme', 'appearance', 'mode', 'system'], label: osWords({ mac: t('Match my Mac'), windows: t('Match Windows'), linux: t('Match my system') }), group: t('Appearance'), Icon: Monitor, run: () => settingsAction(() => window.spreix.settings.setTheme('system')) },
@@ -320,7 +320,7 @@ export function Search({ folder, folders, onOpen, onNavigate, onSettingsChange, 
         </li>}
         {!queryFailed && results && !count && !filtered && (
           <li role="presentation" data-testid="search-none" className="flex h-full items-center justify-center px-5 py-8 text-center text-sm text-muted">
-            {typed ? t('No matches') : shown.scope ? t('No meetings in this folder yet.') : t('No notes yet.')}
+            {typed ? t('No matches') : shown.scope ? t('No meetings in this project yet.') : t('No notes yet.')}
           </li>
         )}
         </ul>

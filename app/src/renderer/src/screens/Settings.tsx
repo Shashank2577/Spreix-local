@@ -516,7 +516,7 @@ function AutoExport() {
     const r = await window.spreix.autoExport.earlier(save).catch(() => ({ saved: 0, failed: true }))
     setEarlier((s) => earlierStep(s, { finished: save && !r.failed }))
   }
-  const label = t('Save a copy of each meeting to a folder')
+  const label = t('Save a copy of each meeting to a project')
   return (
     <LoadingContent pending={!s} testId="auto-export-loading"><div data-testid="auto-export" className="settings-group mt-3">
       <div className="settings-row">
@@ -531,8 +531,8 @@ function AutoExport() {
         <span className="settings-permission-icon"><Folder size={17} aria-hidden="true" /></span>
         <div className="settings-row-copy" aria-live="polite">
           <p data-testid="auto-export-folder" dir="ltr" title={s.folder} className="settings-label truncate text-start">{s.folder}</p>
-          <button data-testid="auto-export-open" onClick={() => void window.spreix.autoExport.open()} className="ghost-btn">{t('Open folder')}</button>
-          {s.failed && <p data-testid="auto-export-failed" role="alert" className="settings-description text-danger">{t("Couldn't save to this folder. Choose another.")}</p>}
+          <button data-testid="auto-export-open" onClick={() => void window.spreix.autoExport.open()} className="ghost-btn">{t('Open project')}</button>
+          {s.failed && <p data-testid="auto-export-failed" role="alert" className="settings-description text-danger">{t("Couldn't save to this project. Choose another.")}</p>}
           {s.offerEarlier && !s.failed && <p data-testid="auto-export-earlier" className="settings-backup-status text-ink">
             {t('Also save your earlier meetings?')}
             <button data-testid="auto-export-earlier-save" onClick={() => void answer(true)} className="ghost-btn">{t('Save them')}</button>

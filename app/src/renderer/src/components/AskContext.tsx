@@ -7,7 +7,7 @@ import { FolderGlyph } from './FolderAppearance'
 import { compactCount, tx } from '../i18n'
 import { moreItems, t } from '../../../shared/i18n'
 
-export const chipTitle = (c: ContextTarget) => c.title.trim() || (c.kind === 'meeting' ? t('Untitled meeting') : t('Folder'))
+export const chipTitle = (c: ContextTarget) => c.title.trim() || (c.kind === 'meeting' ? t('Untitled meeting') : t('Project'))
 export const scopeLabel = (chips: ContextTarget[]) => ({
   name: chips.length ? chipTitle(chips[0]) : t('All meetings'),
   others: chips.length > 1 ? moreItems(chips.length - 1) : '',

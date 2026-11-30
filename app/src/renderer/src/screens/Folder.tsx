@@ -51,7 +51,7 @@ export function Folder({ folder, open, onUploaded }: { folder: FolderRow; open: 
       {picker && <AddMeetingsDialog folder={folder} onDone={closePicker} />}
       {appearance && <FolderAppearanceDialog folder={folder} onDone={() => setAppearance(false)} />}
       {past.failed && !!past.cards?.length && <InlineError testId="meetings-read-error" retry={past.retry} />}
-      <LoadingContent pending={!past.cards && !past.failed} testId="meetings-loading" skeleton={<MeetingListLoading showFolders={false} />} className="library-load">{!past.cards?.length ? <LibraryEmpty testId="folder-empty" icon={<FolderIcon size={28} aria-hidden="true" />} title={t('No meetings here yet')} description={t('Notes and recordings started here are saved in this folder.')} retry={past.failed ? past.retry : undefined}>
+      <LoadingContent pending={!past.cards && !past.failed} testId="meetings-loading" skeleton={<MeetingListLoading showFolders={false} />} className="library-load">{!past.cards?.length ? <LibraryEmpty testId="folder-empty" icon={<FolderIcon size={28} aria-hidden="true" />} title={t('No meetings here yet')} description={t('Notes and recordings started here are saved in this project.')} retry={past.failed ? past.retry : undefined}>
         <div className="flex flex-wrap justify-center gap-2" ref={setEmptyActions}>
           <button aria-haspopup="dialog" className="workspace-button" onClick={e => add(e.currentTarget)}>{t('Add meetings')}</button>
           <button className="workspace-button" disabled={creating} onClick={() => void newNote()}>{t('New note')}</button>
@@ -74,7 +74,7 @@ function FolderTitle({ folder }: { folder: FolderRow }) {
     setEditing(false)
     if (!cancelled.current && draft.trim() && draft.trim() !== folder.name) void window.spreix.folders.rename(folder.id, draft)
   }
-  return <h1><input data-testid="folder-title-input" aria-label={t('Folder name')} autoFocus value={draft} maxLength={200}
+  return <h1><input data-testid="folder-title-input" aria-label={t('Project name')} autoFocus value={draft} maxLength={200}
     onFocus={(e) => e.currentTarget.select()} onChange={(e) => setDraft(e.target.value)} onBlur={done}
     onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); else if (e.key === 'Escape') { cancelled.current = true; e.currentTarget.blur() } }}
     className="-mx-1 w-full rounded-lg bg-transparent px-1 outline-none ring-1 ring-line focus-visible:ring-accent" /></h1>

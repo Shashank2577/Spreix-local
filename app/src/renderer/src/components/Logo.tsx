@@ -1,22 +1,23 @@
 import tile from '../../../../build/icons/128x128.png'
-import { MARK, MARK_FIT, WORD } from '../../../shared/logo'
 
-/** The Spreix Local mark. */
-export function Logo({ size = 28, className = 'text-accent' }: { size?: number; className?: string }) {
+/** The Spreix mark: an S on a rounded square, in the text colour (white on the recording pill). */
+export function Logo({ size = 28, className = 'text-ink' }: { size?: number; className?: string }) {
   return (
     <svg data-testid="logo" role="img" aria-label="Spreix Local" width={size} height={size} viewBox="0 0 100 100" className={`shrink-0 ${className}`}>
-      <path fill="currentColor" fillRule="evenodd" transform={MARK_FIT} d={MARK} />
+      <rect width="100" height="100" rx="24" fill="currentColor" />
+      <text x="50" y="72" textAnchor="middle" fontFamily="Plus Jakarta Sans, system-ui, sans-serif" fontWeight="700" fontSize="64" className="fill-bg">S</text>
     </svg>
   )
 }
 
-/** The mark with the name next to it, as on the website. Sized by its height. */
+/** The mark with the name next to it, as on spreix.xyz. Sized by its height. */
 export function Wordmark({ height = 32 }: { height?: number }) {
   return (
-    <svg data-testid="wordmark" role="img" aria-label="Spreix Local" height={height} width={height * 786.465752994 / 177.905} viewBox="0 0 786.465752994 177.905" fillRule="evenodd" className="shrink-0">
-      <path fill="var(--accent)" transform="translate(-24.470906765 -0.0254777349527) scale(0.470594360865)" d={MARK} />
-      <path className="fill-[#1C1C1E] dark:fill-[#F2F2F3]" transform="translate(209.465752994 0.905) scale(1)" d={WORD} />
-    </svg>
+    <span data-testid="wordmark" role="img" aria-label="Spreix Local" className="inline-flex shrink-0 items-center text-ink" style={{ height, gap: height * 0.35 }}>
+      <Logo size={height} />
+      <span style={{ fontSize: height * 0.72, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1 }}>spreix</span>
+      <span style={{ fontSize: height * 0.72, fontWeight: 500, letterSpacing: '-0.02em', lineHeight: 1, color: 'var(--muted)' }}>local</span>
+    </span>
   )
 }
 

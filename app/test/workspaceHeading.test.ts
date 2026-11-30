@@ -15,7 +15,7 @@ function heading(route: string, meeting?: { id: string; title: string }) {
 it('uses plain page titles and always reserves both history controls', () => {
   for (const route of ['', '/meetings']) expect(heading(route)).toContain('>Meetings</span>')
   for (const [route, label] of [
-    ['/chat', 'Ask'], ['/folder/s1', 'Acme &amp; co'], ['/folder/gone', 'Folder'],
+    ['/chat', 'Threads'], ['/folder/s1', 'Acme &amp; co'], ['/folder/gone', 'Project'],
     ['/trash', 'Trash'], ['/settings', 'Settings'],
   ]) {
     expect(heading(route)).toContain(`>${label}</span>`)
@@ -26,8 +26,8 @@ it('uses plain page titles and always reserves both history controls', () => {
   }
 })
 
-it('a saved chat is still under Ask', () => {
-  expect(heading('/chat/abc-1')).toContain('>Ask</span>')
+it('a saved chat is still under Threads', () => {
+  expect(heading('/chat/abc-1')).toContain('>Threads</span>')
   expect(heading('/chat/abc-1')).not.toContain('data-icon="AskBubble"')
 })
 

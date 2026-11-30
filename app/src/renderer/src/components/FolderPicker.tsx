@@ -44,7 +44,7 @@ export function FolderPicker({ meetingId, meetingIds, memberships, suggestedId, 
     } finally { saving.current = false }
   }
   const row = 'flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-start text-sm hover:bg-[var(--line)] focus-visible:bg-[var(--line)] focus-visible:outline-none'
-  return <div ref={list} data-testid={testId} role="group" aria-label={t('Folders')}>
+  return <div ref={list} data-testid={testId} role="group" aria-label={t('Projects')}>
     {all?.map((s) => <button key={s.id} data-suggested={s.id === suggestedId || undefined} role="menuitemcheckbox" aria-checked={inIt(s.id)} aria-disabled={busy || (!memberships && !mine)} data-testid="folder-option" onClick={() => void toggle(s.id)} className={row}>
       <FolderGlyph appearance={s} size={15} />
       <span className="min-w-0 flex-1 truncate">{s.name}</span>
@@ -53,7 +53,7 @@ export function FolderPicker({ meetingId, meetingIds, memberships, suggestedId, 
       {inIt(s.id) === 'mixed' && <Minus size={15} aria-hidden="true" className="shrink-0 text-accent" />}
     </button>)}
     <button role="menuitem" data-testid="folder-new" disabled={busy} onClick={onNew} className={`${row} ${all?.length ? 'folder-picker-new' : ''}`}>
-      <Plus size={15} aria-hidden="true" className="shrink-0 text-muted" />{t('New folder…')}
+      <Plus size={15} aria-hidden="true" className="shrink-0 text-muted" />{t('New project…')}
     </button>
   </div>
 }
@@ -113,7 +113,7 @@ export function FolderChip({ meetingId, onNew, suggestion: manualSuggestion, row
   const held = transition && !(transition.phase === 'settled' && folders?.length) ? transition : null
   const proposed = held?.folder ?? (folders?.length === 0 ? suggestion?.folder : undefined)
   const accepted = held?.phase === 'accepted' || held?.phase === 'settled'
-  const label = proposed?.name ?? folders?.[0]?.name ?? t('Add to folder')
+  const label = proposed?.name ?? folders?.[0]?.name ?? t('Add to project')
   const more = !proposed && folders && folders.length > 1 ? folders.length - 1 : 0
   const focusAfterSuggestion = () => row ? root.current?.closest('li')?.querySelector<HTMLButtonElement>('.native-meeting-link') : chip.current
   const clearSuggestion = (focus: HTMLButtonElement | null | undefined) => {
@@ -142,7 +142,7 @@ export function FolderChip({ meetingId, onNew, suggestion: manualSuggestion, row
       setTransition({ folder: proposed, phase: 'accepted' }); clearSuggestion(focus)
     } catch {
       setTransition(null)
-      toasts.add({ id: `folder-suggestion-${meetingId}`, data: { testId: 'folder-suggestion-error' }, title: t("Spreix Local couldn't add this note to the folder. Try again.") })
+      toasts.add({ id: `folder-suggestion-${meetingId}`, data: { testId: 'folder-suggestion-error' }, title: t("Spreix Local couldn't add this note to the project. Try again.") })
     } finally { setAdding(false) }
   }
   useEffect(() => {
@@ -165,14 +165,14 @@ export function FolderChip({ meetingId, onNew, suggestion: manualSuggestion, row
   </button>
   return (
     <div ref={root} className={row ? 'meeting-folder-suggestion' : 'relative'} onClick={row ? e => e.stopPropagation() : undefined}>
-      {proposed ? <div data-testid="folder-suggestion" role="group" aria-label={accepted ? t('Folders') : t('Suggested')} inert={held?.phase === 'dismissed'} data-phase={held?.phase} className={row ? 'meeting-folder-pill meeting-folder-proposal' : 'note-chip note-folder-proposal flex items-center rounded-md border border-line text-[13px] text-muted'}>
+      {proposed ? <div data-testid="folder-suggestion" role="group" aria-label={accepted ? t('Projects') : t('Suggested')} inert={held?.phase === 'dismissed'} data-phase={held?.phase} className={row ? 'meeting-folder-pill meeting-folder-proposal' : 'note-chip note-folder-proposal flex items-center rounded-md border border-line text-[13px] text-muted'}>
         {trigger}
         <div className="note-folder-actions" inert={accepted || held?.phase === 'dismissed'}>
           <button data-testid="folder-suggestion-cancel" className="ghost-btn workspace-icon" disabled={adding || !!held} onClick={() => void dismissSuggestion()} aria-label={t('Dismiss suggestion')} title={t('Dismiss suggestion')}><X size={row ? 12 : 15} aria-hidden="true" /></button>
-          <button data-testid="folder-suggestion-confirm" className="ghost-btn workspace-icon" disabled={adding || !!held} onClick={() => void confirmSuggestion()} aria-label={t('Add to folder')} title={t('Add to folder')}><Check size={row ? 12 : 15} aria-hidden="true" /></button>
+          <button data-testid="folder-suggestion-confirm" className="ghost-btn workspace-icon" disabled={adding || !!held} onClick={() => void confirmSuggestion()} aria-label={t('Add to project')} title={t('Add to project')}><Check size={row ? 12 : 15} aria-hidden="true" /></button>
         </div>
       </div> : trigger}
-      {presence.value && <div data-testid="folder-menu" {...presence.props} data-anchor="start" role="menu" aria-label={t('Add to folder')} onKeyDown={key}
+      {presence.value && <div data-testid="folder-menu" {...presence.props} data-anchor="start" role="menu" aria-label={t('Add to project')} onKeyDown={key}
         className="menu-entry absolute start-0 top-full z-30 mt-2 max-h-80 w-60 overflow-y-auto rounded-xl border border-line bg-float p-1.5 shadow-[var(--shadow)]">
         <FolderPicker autoFocus testId="folder-chip-list" meetingId={meetingId} suggestedId={proposed?.id} onNew={() => { setOpen(false); onNew?.() }} />
       </div>}

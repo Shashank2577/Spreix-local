@@ -79,7 +79,7 @@ export function CloudSync() {
               ['endpoint', t('Endpoint'), 'https://<account>.r2.cloudflarestorage.com', t('Leave empty for Amazon S3.')],
               ['region', t('Region'), 'us-east-1', ''],
               ['bucket', t('Bucket'), 'my-meetings', ''],
-              ['prefix', t('Folder in the bucket'), 'team/alex', t('Optional.')],
+              ['prefix', t('Project in the bucket'), 'team/alex', t('Optional.')],
               ['accessKeyId', t('Access key'), '', ''],
             ] as const).map(([k, name, placeholder, hint]) => <label key={k} className="grid gap-1">
               <span className="settings-description text-ink">{name}{hint ? <span className="text-muted"> · {hint}</span> : null}</span>

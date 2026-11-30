@@ -60,7 +60,7 @@ it('renders the row suggestion as a folder pill with three keyboard controls and
     .toEqual(['note-folders', 'folder-suggestion-cancel', 'folder-suggestion-confirm'])
   expect(html).toContain('aria-haspopup="menu"')
   expect(html).toContain('aria-label="Dismiss suggestion"')
-  expect(html).toContain('aria-label="Add to folder"')
+  expect(html).toContain('aria-label="Add to project"')
   expect(html).not.toMatch(/disabled|tabindex="-1"/)
   expect(html.match(/width="12" height="12"/g)).toHaveLength(2)
 })

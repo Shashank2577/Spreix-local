@@ -79,13 +79,13 @@ export function AddMeetingsDialog({ folder, onDone }: { folder: Folder; onDone(a
               return next
             }) }} />
           <span className="min-w-0"><span className="block [overflow-wrap:anywhere]">{row.title || t('Untitled meeting')}</span>
-            <small>{date.format(row.startedAt)}{row.inFolder && <> · {t('In this folder')}</>}</small></span>
+            <small>{date.format(row.startedAt)}{row.inFolder && <> · {t('In this project')}</>}</small></span>
         </label>)}
     </div></ScrollFade>
     {saveFailed && <p className="modal-error" role="alert">{t("Spreix Local couldn't make that change. Try again.")}</p>}
     <div className="modal-actions">
       <button className="modal-button primary" disabled={busy || loadFailed || !selected.length} onClick={() => void save()}>
-        {selected.length ? t('Add {count} meetings to folder', { count: selected.length }) : t('Add meetings')}
+        {selected.length ? t('Add {count} meetings to project', { count: selected.length }) : t('Add meetings')}
       </button>
       <ModalClose data-dialog-cancel disabled={busy} className="workspace-button">{t('Cancel')}</ModalClose>
     </div>

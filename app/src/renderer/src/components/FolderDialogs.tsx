@@ -27,20 +27,20 @@ export function FolderName({ folder, onDone }: { folder?: Folder; onDone: (made?
     } catch { setFailed(true); setBusy(false) }
   }
   return (
-    <Modal testId="folder-name" title={folder ? t('Rename folder') : t('New folder')}
-      description={folder ? undefined : t('A meeting can be in more than one folder.')}
+    <Modal testId="folder-name" title={folder ? t('Rename project') : t('New project')}
+      description={folder ? undefined : t('A meeting can be in more than one project.')}
       onCancel={() => onDone()} busy={busy}>
       <form onSubmit={(e) => { e.preventDefault(); void save() }}>
         <div className="people-add-field mx-5 mb-4 flex h-9 items-center gap-2 rounded-md border border-line bg-card px-2.5">
           <FolderGlyph appearance={appearance} size={15} />
           <input data-dialog-focus data-testid="folder-name-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={200}
-            placeholder={t('Folder name')} aria-label={t('Folder name')}
+            placeholder={t('Project name')} aria-label={t('Project name')}
             className="h-full min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted" />
         </div>
         {!folder && <FolderChoices value={appearance} onChange={setAppearance} disabled={busy} />}
-        {failed && <p className="modal-error" role="alert">{t("Spreix Local couldn't save this folder.")}</p>}
+        {failed && <p className="modal-error" role="alert">{t("Spreix Local couldn't save this project.")}</p>}
         <div className="modal-actions">
-          <button data-testid="folder-name-save" type="submit" disabled={busy || !name.trim()} className="modal-button primary">{folder ? t('Rename') : t('Create folder')}</button>
+          <button data-testid="folder-name-save" type="submit" disabled={busy || !name.trim()} className="modal-button primary">{folder ? t('Rename') : t('Create project')}</button>
           <ModalClose data-testid="folder-name-cancel" type="button" data-dialog-cancel disabled={busy} className="workspace-button">{t('Cancel')}</ModalClose>
         </div>
       </form>
@@ -58,10 +58,10 @@ export function DeleteFolder({ folder, onDone }: { folder: Folder; onDone: (dele
   }
   return (
     <Modal testId="folder-delete-confirm" role="alertdialog" title={t('Delete “{name}”?', { name: folder.name })}
-      description={t('Only the folder is deleted. Its meetings stay in Meetings.')} onCancel={() => onDone(false)} busy={busy}>
-      {failed && <p className="modal-error" role="alert">{t("Spreix Local couldn't delete this folder.")}</p>}
+      description={t('Only the project is deleted. Its meetings stay in Meetings.')} onCancel={() => onDone(false)} busy={busy}>
+      {failed && <p className="modal-error" role="alert">{t("Spreix Local couldn't delete this project.")}</p>}
       <div className="modal-actions">
-        <button data-testid="folder-delete-yes" onClick={() => void yes()} disabled={busy} className="modal-button danger">{t('Delete folder')}</button>
+        <button data-testid="folder-delete-yes" onClick={() => void yes()} disabled={busy} className="modal-button danger">{t('Delete project')}</button>
         <ModalClose data-testid="folder-delete-cancel" data-dialog-cancel disabled={busy} className="workspace-button">{t('Cancel')}</ModalClose>
       </div>
     </Modal>
@@ -83,7 +83,7 @@ export function FolderAppearanceDialog({ folder, onDone }: { folder: Folder; onD
   return <Modal testId="folder-appearance" title={t('Change icon')} onCancel={onDone} busy={busy}>
     <div className="folder-appearance-preview"><span className="folder-preview-tile" data-folder-color={appearance.color}><FolderGlyph appearance={appearance} size={23} /></span><strong>{folder.name}</strong></div>
     <FolderChoices value={appearance} onChange={setAppearance} disabled={busy} />
-    {failed && <p className="modal-error" role="alert">{t("Spreix Local couldn't save this folder.")}</p>}
+    {failed && <p className="modal-error" role="alert">{t("Spreix Local couldn't save this project.")}</p>}
     <div className="modal-actions">
       <button data-testid="folder-appearance-save" onClick={() => void save()} disabled={busy} className="modal-button primary">{t('Save')}</button>
       <ModalClose data-dialog-cancel disabled={busy} className="workspace-button">{t('Cancel')}</ModalClose>

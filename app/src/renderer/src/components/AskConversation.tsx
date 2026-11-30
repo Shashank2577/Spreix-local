@@ -59,7 +59,7 @@ export function AskConversation({ id, pendingDraftKey, initial, loadError = fals
   const [expanded, setExpanded] = useState(false)
   const [scopeExpanded, setScopeExpanded] = useState(false)
   const chips = chat ? attachContext(chat.chips, chat.draftChips) : []
-  const chooseScope = t('Choose meetings or folders')
+  const chooseScope = t('Choose meetings or projects')
   const scopeName = chips.length > 1 ? `${chooseScope} · ${chipTitle(chips[0])} ${moreItems(chips.length - 1)}` : chooseScope
   const inScope = (c: ContextTarget) => chips.some(x => x.kind === c.kind && x.id === c.id)
   const items = (targetResults?.items ?? []).filter(c => query ? true : !inScope(c))
@@ -289,8 +289,8 @@ export function AskConversation({ id, pendingDraftKey, initial, loadError = fals
           onMouseDown={e => e.preventDefault()} onClick={() => setScopeExpanded(true)}><Ellipsis size={14} aria-hidden="true" /><span>{moreItems(scopeMore)}</span></button>}
       </div>}
     </>}
-    {(['meeting', 'folder'] as const).map(kind => targets.some(c => c.kind === kind) && <div key={kind} role="group" aria-label={kind === 'meeting' ? t('Meetings') : t('Folders')}>
-      <h3>{kind === 'meeting' ? t('Meetings') : t('Folders')}</h3>
+    {(['meeting', 'folder'] as const).map(kind => targets.some(c => c.kind === kind) && <div key={kind} role="group" aria-label={kind === 'meeting' ? t('Meetings') : t('Projects')}>
+      <h3>{kind === 'meeting' ? t('Meetings') : t('Projects')}</h3>
       {targets.map((c, i) => c.kind === kind && targetRow(c, offset + i))}
     </div>)}
     {!!more && <button type="button" role="option" tabIndex={-1} disabled={busy} className="text-muted" aria-selected={selector ? false : selected === offset + targets.length} data-active={selected === offset + targets.length || undefined} id={`${prefix}-context-${offset + targets.length}`}
@@ -359,8 +359,8 @@ export function AskConversation({ id, pendingDraftKey, initial, loadError = fals
             </span>
             <Popover.Portal container={input.current?.closest('dialog') ?? undefined}>
               <Popover.Positioner anchor={composer} side={landing ? 'bottom' : 'top'} align="start" collisionAvoidance={{ fallbackAxisSide: 'none' }} sideOffset={6} collisionPadding={16} positionMethod="fixed" className="ask-selector-positioner">
-                <Popover.Popup className="ask-picker ask-selector" aria-label={t('Choose meetings or folders')} initialFocus={search} finalFocus={restoreSelection}>
-                  <input ref={search} className="ask-picker-search" placeholder={t('Search…')} aria-label={t('Search meetings and folders')}
+                <Popover.Popup className="ask-picker ask-selector" aria-label={t('Choose meetings or projects')} initialFocus={search} finalFocus={restoreSelection}>
+                  <input ref={search} className="ask-picker-search" placeholder={t('Search…')} aria-label={t('Search meetings and projects')}
                     role="combobox" aria-autocomplete="list" aria-expanded={!!selector} aria-controls={`${prefix}-contexts`}
                     aria-activedescendant={selected < rowCount ? `${prefix}-context-${selected}` : undefined}
                     value={selector?.query ?? ''} maxLength={200} readOnly={changing} onChange={e => setSelector(current => current && { ...current, query: e.target.value })} onKeyDown={key} />

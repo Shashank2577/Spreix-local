@@ -50,8 +50,8 @@ export function MeetingSelectionBar({ ids, memberships, list, busy, clear, trash
         {ids.length === 1 && <small>{t('Click meetings to add more')}</small>}
       </span>
       <div className="meeting-selection-folder">
-        <button ref={trigger} className="workspace-button" disabled={busy} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}><Folder size={14} aria-hidden="true" />{t('Add to folder')}</button>
-        {presence.value && <div {...presence.props} data-anchor="bottom-start" ref={menu} role="menu" aria-label={t('Add to folder')} className="menu-entry meeting-selection-menu" style={{ visibility: 'hidden' }} onKeyDown={e => {
+        <button ref={trigger} className="workspace-button" disabled={busy} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}><Folder size={14} aria-hidden="true" />{t('Add to project')}</button>
+        {presence.value && <div {...presence.props} data-anchor="bottom-start" ref={menu} role="menu" aria-label={t('Add to project')} className="menu-entry meeting-selection-menu" style={{ visibility: 'hidden' }} onKeyDown={e => {
           const items = Array.from(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled), [role="menuitemcheckbox"]:not(:disabled)') ?? [])
           const at = items.indexOf(document.activeElement as HTMLElement)
           if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); trigger.current?.focus() }
@@ -65,7 +65,7 @@ export function MeetingSelectionBar({ ids, memberships, list, busy, clear, trash
     </div>
     {naming && <FolderName onDone={made => {
       setNaming(false); trigger.current?.focus()
-      if (made) void addMeetingsToFolder(made.id, ids).catch(() => toasts.add({ title: t("Spreix Local couldn't add this note to the folder. Try again.") }))
+      if (made) void addMeetingsToFolder(made.id, ids).catch(() => toasts.add({ title: t("Spreix Local couldn't add this note to the project. Try again.") }))
     }} />}
   </>, document.body)
 }

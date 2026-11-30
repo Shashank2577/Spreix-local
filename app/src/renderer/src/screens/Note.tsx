@@ -38,6 +38,7 @@ import { useSmoothText } from '../useSmoothText'
 import { NoteAutosave, registerAutosave } from '../noteAutosave'
 import { People } from '../components/People'
 import { NoteDate } from '../components/NoteDate'
+import { sourceOf } from '../source'
 import { MicMenu } from '../components/MicMenu'
 import { SpokenMenu } from '../components/SpokenMenu'
 import { RecordingHint } from '../components/RecordingHint'
@@ -391,6 +392,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
           <div className="note-meta-row">
             <div className="note-metadata" data-testid="note-metadata">
               <NoteDate m={m} />
+              <span data-testid="note-source" className="note-source-chip" data-source={sourceOf(m).key}>{sourceOf(m).label}</span>
               <People m={m} />
               <FolderChip meetingId={id} onNew={() => setNamingFolder(true)} suggestion={folderSuggestion} />
             </div>

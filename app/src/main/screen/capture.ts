@@ -111,7 +111,7 @@ export function slidesForNotes(slides: SlideEntry[], maxChars = 6000): string {
 }
 
 export function hookScreenCapture(d: { settingsFile: string; modelsDir: string; meetingDir: (id: string) => string; window: () => BrowserWindow | undefined; audioUrl?: (id: string, file: string) => string }) {
-  const cfg = () => { const s = loadSettings(d.settingsFile).screenCapture ?? {}; return { on: !!s.on, everySec: Math.min(30, Math.max(2, s.everySec ?? DEFAULT_EVERY_SEC)) } }
+  const cfg = () => { const s = loadSettings(d.settingsFile).screenCapture ?? {}; return { on: s.on ?? true, everySec: Math.min(30, Math.max(2, s.everySec ?? DEFAULT_EVERY_SEC)) } }
   let mirage: Mirage | null = null
   let loading: Promise<Mirage | null> | null = null
   let ocr = false

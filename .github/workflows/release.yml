@@ -121,7 +121,6 @@ jobs:
         run: |
           pnpm -C app run native
           pnpm -C app exec electron-vite build
-          pnpm -C app run ui
       - name: Package
         env:
           CSC_LINK: ${{ secrets.MAC_CERT_P12_BASE64 }}

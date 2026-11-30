@@ -17,7 +17,7 @@ export function NoteSlides({ id }: { id: string }) {
   }, [id])
   if (!slides.length) return null
   return (
-    <section data-testid="note-slides" aria-label={t('Slides')} className="note-page-width mt-3">
+    <section data-testid="note-slides" aria-label={t('Slides')} className="mt-3">
       <p className="mb-2 text-[12px] font-medium text-muted">{t('{count} slides captured', { count: slides.length })}</p>
       <div className="flex gap-3 overflow-x-auto pb-2">
         {slides.map((s) => <button key={s.file} data-testid="note-slide" onClick={() => setOpen(open?.file === s.file ? null : s)}

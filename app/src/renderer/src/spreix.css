@@ -1,0 +1,130 @@
+/* Spreix's look on the desktop screens: zinc neutrals, a black (white in dark) accent, Plus Jakarta Sans for text and
+   Newsreader for page titles, as on spreix.xyz. Loaded after styles.css and workspace.css, so these tokens win. */
+@import '@fontsource/plus-jakarta-sans/400.css';
+@import '@fontsource/plus-jakarta-sans/500.css';
+@import '@fontsource/plus-jakarta-sans/600.css';
+@import '@fontsource/plus-jakarta-sans/700.css';
+@import '@fontsource/newsreader/500.css';
+@import '@fontsource/newsreader/600.css';
+
+:root {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+}
+@theme inline { --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+
+:root:not(.widget) {
+  --bg: #FFFFFF;
+  --chrome: #FAFAFA;
+  --card: #F4F4F5;
+  --float: #FFFFFF;
+  --ink: #09090B;
+  --heading: #09090B;
+  --written: #3F3F46;
+  --muted: #71717A;
+  --line: #E4E4E7;
+  --accent: #18181B;
+  --primary: #18181B;
+  --primary-hover: #000000;
+  --primary-ink: #FFFFFF;
+  --accent-soft: #F4F4F5;
+  --focus: #18181B;
+  --control: #F4F4F5;
+  --control-hover: #E4E4E7;
+  --control-pressed: #D4D4D8;
+  --selected: #F4F4F5;
+  --row-hover: #F4F4F5;
+  --status-live: #15803D;
+  --danger: #DC2626;
+  --danger-soft: #FEF2F2;
+  --danger-control-ink: #B91C1C;
+  --shadow: 0 12px 40px rgba(9, 9, 11, .10), 0 2px 6px rgba(9, 9, 11, .05);
+  --shadow-soft: 0 1px 2px rgba(9, 9, 11, .05);
+  --playback-bg: #F4F4F5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.widget) {
+    --bg: #09090B;
+    --chrome: #0F0F11;
+    --card: #18181B;
+    --float: #18181B;
+    --ink: #FAFAFA;
+    --heading: #FAFAFA;
+    --written: #D4D4D8;
+    --muted: #A1A1AA;
+    --line: #27272A;
+    --accent: #FAFAFA;
+    --primary: #FAFAFA;
+    --primary-hover: #E4E4E7;
+    --primary-ink: #09090B;
+    --accent-soft: #18181B;
+    --focus: #FAFAFA;
+    --control: #27272A;
+    --control-hover: #3F3F46;
+    --control-pressed: #52525B;
+    --selected: #27272A;
+    --row-hover: #18181B;
+    --status-live: #4ADE80;
+    --danger: #F87171;
+    --danger-soft: rgba(248, 113, 113, .1);
+    --playback-bg: #18181B;
+  }
+}
+
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+
+/* sidebar: the selected page is a quiet grey, not a tint of the accent */
+.workspace { --sidebar-selected: #F0F0F1; --sidebar-field: #FFFFFF; --sidebar-field-edge: #E4E4E7; }
+@media (prefers-color-scheme: dark) { .workspace { --sidebar-selected: #1C1C1F; --sidebar-field: #18181B; --sidebar-field-edge: #27272A; } }
+.workspace-nav { font-weight: 500; }
+.workspace-nav[aria-current=page] { font-weight: 600; }
+
+/* page titles in the serif, as on spreix.xyz */
+.library-page-heading h1, .settings-title, .chat-empty h1, .note-title, .onboarding h1, .setup-title {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: -.4px;
+}
+.library-page-heading h1 { font-size: 30px; line-height: 36px; }
+
+/* buttons: flat black (white in dark), no gloss */
+.workspace-button.primary { background-image: none; border-color: transparent; box-shadow: none; border-radius: 8px; font-weight: 600; }
+.workspace-button.primary.recording-main { border-start-end-radius: 0; border-end-end-radius: 0; }
+.workspace-button.primary.recording-chevron { border-start-start-radius: 0; border-end-start-radius: 0; border-inline-start: 1px solid color-mix(in srgb, var(--primary-ink) 22%, transparent); }
+.workspace-button { border-radius: 8px; }
+
+/* meeting rows: where each meeting was recorded */
+.meeting-identity { border-radius: 8px; background: var(--card); color: var(--written); }
+.meeting-identity .source-letter { font-size: 12px; font-weight: 700; line-height: 1; }
+.meeting-identity[data-source=zoom] { background: #E8F0FE; color: #1A56DB; }
+.meeting-identity[data-source=teams] { background: #EEEDFB; color: #5B5BD6; }
+.meeting-identity[data-source=meet] { background: #E7F6EC; color: #137333; }
+.meeting-identity[data-source=webex], .meeting-identity[data-source=facetime], .meeting-identity[data-source=whatsapp] { background: #E9F7F1; color: #0F766E; }
+.meeting-identity[data-source=slack], .meeting-identity[data-source=discord] { background: #F3EEFB; color: #6D28D9; }
+@media (prefers-color-scheme: dark) {
+  .meeting-identity[data-source=zoom] { background: #172554; color: #93C5FD; }
+  .meeting-identity[data-source=teams] { background: #1E1B4B; color: #A5B4FC; }
+  .meeting-identity[data-source=meet] { background: #052E16; color: #86EFAC; }
+  .meeting-identity[data-source=webex], .meeting-identity[data-source=facetime], .meeting-identity[data-source=whatsapp] { background: #042F2E; color: #5EEAD4; }
+  .meeting-identity[data-source=slack], .meeting-identity[data-source=discord] { background: #2E1065; color: #C4B5FD; }
+}
+.meeting-identity.recording { background: var(--danger); color: #FFFFFF; }
+.meeting-description strong { font-weight: 600; font-size: 13.5px; }
+.meeting-source { font-weight: 500; color: var(--written); }
+.meeting-source-sep { margin: 0 6px; color: var(--muted); }
+.meeting-live { color: var(--danger); font-weight: 600; }
+
+/* the Record menu's screen switch */
+.recording-check { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-inline-end: 8px; border-radius: 4px; border: 1px solid var(--line); background: var(--float); }
+[data-testid=recording-screen][data-checked] .recording-check { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+[data-testid=recording-screen] { display: flex; align-items: center; }
+
+/* the meeting page: title in the serif, and where it was recorded next to the date */
+h1.note-title-type, .note-title-type input { font-family: var(--font-serif); font-weight: 500; letter-spacing: -.02em; }
+.note-source-chip { display: inline-flex; align-items: center; height: var(--button-height); padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); font-size: 12.5px; font-weight: 600; color: var(--written); white-space: nowrap; }
+.note-source-chip::before { content: ''; width: 7px; height: 7px; border-radius: 99px; margin-inline-end: 7px; background: var(--muted); }
+.note-source-chip[data-source=zoom]::before { background: #2D8CFF; }
+.note-source-chip[data-source=teams]::before { background: #5B5BD6; }
+.note-source-chip[data-source=meet]::before { background: #1E8E3E; }
+.note-source-chip[data-source=slack]::before, .note-source-chip[data-source=discord]::before { background: #7C3AED; }
+.note-source-chip[data-source=webex]::before, .note-source-chip[data-source=facetime]::before, .note-source-chip[data-source=whatsapp]::before { background: #0F766E; }

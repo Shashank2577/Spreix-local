@@ -3,8 +3,8 @@
   "Search meetings": "Search meetings",
   "Hide sidebar": "Hide sidebar",
   "Show sidebar": "Show sidebar",
-  "Folders": "Folders",
-  "New folder": "New folder",
+  "Projects": "Projects",
+  "New project": "New project",
   "I'll review it that afternoon.": "I'll review it that afternoon.",
   "Then I can get the final copy ready for Tuesday.": "Then I can get the final copy ready for Tuesday.",
   "Hide Agenda": "Hide Agenda",
@@ -111,9 +111,9 @@
     "one": "{count} selected",
     "other": "{count} selected"
   },
-  "Add {count} meetings to folder": {
-    "one": "Add {count} meeting to folder",
-    "other": "Add {count} meetings to folder"
+  "Add {count} meetings to project": {
+    "one": "Add {count} meeting to project",
+    "other": "Add {count} meetings to project"
   },
   "Move {count} meetings to Trash": {
     "one": "Move {count} meeting to Trash",
@@ -158,10 +158,10 @@
     "one": "{count} more result",
     "other": "{count} more results"
   },
-  "Search meetings and folders": "Search meetings and folders",
+  "Search meetings and projects": "Search meetings and projects",
   "Search…": "Search…",
   "All meetings": "All meetings",
-  "Choose meetings or folders": "Choose meetings or folders",
+  "Choose meetings or projects": "Choose meetings or projects",
   "In this chat": "In this chat",
   "and {count} others": {
     "one": "and {count} more",
@@ -171,7 +171,7 @@
   "Clear": "Clear",
   "Searched {name}": "Searched {name}",
   "Searched all meetings": "Searched all meetings",
-  "A meeting can be in more than one folder.": "A meeting can be in more than one folder.",
+  "A meeting can be in more than one project.": "A meeting can be in more than one project.",
   "An AI app": "An AI app",
   "Connected apps · {apps}": "Connected apps · {apps}",
   "Custom words": "Custom words",
@@ -202,11 +202,11 @@
   "Spreix Local couldn't copy.": "Spreix Local couldn't copy.",
   "Spreix Local couldn't delete everything in the Trash.": "Spreix Local couldn't delete everything in the Trash.",
   "Spreix Local couldn't delete the audio.": "Spreix Local couldn't delete the audio.",
-  "Spreix Local couldn't delete this folder.": "Spreix Local couldn't delete this folder.",
+  "Spreix Local couldn't delete this project.": "Spreix Local couldn't delete this project.",
   "Spreix Local couldn't finish deleting this note.": "Spreix Local couldn't finish deleting this note.",
   "Spreix Local couldn't regenerate the summary, so your previous version is still shown.": "Spreix Local couldn't regenerate the summary, so your previous version is still shown.",
   "Spreix Local couldn't restart the download.": "Spreix Local couldn't restart the download.",
-  "Spreix Local couldn't save this folder.": "Spreix Local couldn't save this folder.",
+  "Spreix Local couldn't save this project.": "Spreix Local couldn't save this project.",
   "Spreix Local is setting up transcription on your computer.": "Spreix Local is setting up transcription on your computer.",
   "Spreix Local reads these calendars and never changes them.": "Spreix Local reads these calendars and never changes them.",
   "Spreix Local records calls without joining them and writes summaries on your computer afterward.": "Spreix Local records calls without joining them and writes summaries on your computer afterward.",
@@ -222,8 +222,8 @@
   "Add meetings": "Add meetings",
   "Add meetings to {folder}": "Add meetings to {folder}",
   "New note": "New note",
-  "In this folder": "In this folder",
-  "Notes and recordings started here are saved in this folder.": "Notes and recordings started here are saved in this folder.",
+  "In this project": "In this project",
+  "Notes and recordings started here are saved in this project.": "Notes and recordings started here are saved in this project.",
   "You can use calendar events to add meeting titles and attendees to your notes.": "You can use calendar events to add meeting titles and attendees to your notes.",
   "Your calendar": "Your calendar",
   "Your edits to the summary will be replaced.": "Your edits to the summary will be replaced.",

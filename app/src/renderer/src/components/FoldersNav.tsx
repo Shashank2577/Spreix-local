@@ -52,8 +52,8 @@ export function FoldersNav({ folders, route, go }: { folders?: Folder[]; route: 
     next.splice(at, 1); next.splice(at + step, 0, id)
     void save(next)
   }
-  const foldersLabel = t('Folders')
-  const newFolderLabel = t('New folder')
+  const foldersLabel = t('Projects')
+  const newFolderLabel = t('New project')
   return <>
     <nav className="workspace-folders" aria-label={foldersLabel} data-testid="sidebar-folders">
       <div className="workspace-folder-header" data-empty={folders?.length === 0}>
@@ -159,7 +159,7 @@ function FolderItem({ folder, current, go, onRename, onDelete, onAppearance, con
         const ids = draggedMeetings(e.dataTransfer.getData(MEETING_DRAG))
         if (ids.length) {
           e.preventDefault()
-          void addMeetingsToFolder(folder.id, ids).catch(() => toasts.add({ title: t("Spreix Local couldn't add this note to the folder. Try again.") }))
+          void addMeetingsToFolder(folder.id, ids).catch(() => toasts.add({ title: t("Spreix Local couldn't add this note to the project. Try again.") }))
         }
       }}>
       <FolderGlyph appearance={folder} />
@@ -186,7 +186,7 @@ function FolderItem({ folder, current, go, onRename, onDelete, onAppearance, con
         <ArrowDown size={15} aria-hidden="true" className="text-muted" />{t('Move down')}
       </button>
       <button role="menuitem" data-testid="sidebar-folder-delete" onClick={() => run(onDelete)} className="flex w-full items-center gap-2.5 text-start text-danger">
-        <Trash2 size={15} aria-hidden="true" />{t('Delete folder')}
+        <Trash2 size={15} aria-hidden="true" />{t('Delete project')}
       </button>
     </div>}
   </Reorder.Item>
