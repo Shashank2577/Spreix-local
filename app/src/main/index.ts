@@ -324,9 +324,22 @@ function goTo(next: string, resume = false) {
   resumeRequested = resume
   if (!win) createWindow()
   win?.webContents.send('nav:go', route, resumeRequested)
+  // the Spreix screens route by hash: a note opens as its live page while it records, else as the recording
+  if (process.env.SPREIX_UI !== 'classic' && win) {
+    const w = win, hash = spreixRoute(next)
+    const go = () => { if (!w.isDestroyed()) void w.webContents.executeJavaScript(`location.hash = ${JSON.stringify(hash)}`).catch(() => {}) }
+    if (w.webContents.isLoading()) w.webContents.once('did-finish-load', go); else go()
+  }
   presented++
   // The card and widget never take focus, so their explicit navigation brings Spreix Local forward.
   presentMain(true)
+}
+/** the Spreix screen for a route of the base app's: notes, settings, else home */
+function spreixRoute(next: string): string {
+  const note = /^\/note\/([^/?#]+)/.exec(next)
+  if (note) return activeMeeting()?.id === note[1] ? `#/v2/live/${note[1]}` : `#/v2/recordings/${note[1]}`
+  if (next.startsWith('/settings')) return '#/v2/settings'
+  return '#/v2/home'
 }
 /** how many times the window was asked to come forward (tests run it hidden, so they check this) */
 let presented = 0

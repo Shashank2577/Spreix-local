@@ -55,7 +55,7 @@ sh app/scripts/release-mac.sh
 D=app/dist
 # only a notarized Developer ID build goes in a release
 xcrun stapler validate "$D/SpreixLocal-mac-arm64.dmg"
-codesign -dv "$D/mac-arm64/Spreix Local.app" 2>&1 | grep -q 'TeamIdentifier=2JNSQVN3N8' || { echo "the app isn't signed with the Developer ID" >&2; exit 1; }
+codesign -dv "$D/mac-arm64/Spreix Local.app" 2>&1 | grep -q "TeamIdentifier=${APPLE_TEAM_ID:?set APPLE_TEAM_ID to your Apple team}" || { echo "the app isn't signed with the Developer ID" >&2; exit 1; }
 trap - EXIT
 git commit -qm "Spreix Local $VERSION" app/package.json
 git push -q origin main

@@ -15,7 +15,7 @@ if [ "$ID" = 'Spreix Local Local' ]; then
 fi
 cd "$(dirname "$0")/.."
 PROFILE="${SPREIX_NOTARY_PROFILE:-spreix-notary}"
-APP=dist/mac-arm64/Spreix Local.app
+APP="dist/mac-arm64/Spreix Local.app"
 set --
 if [ "$LOCAL" = 1 ]; then
   # Pin the exact certificate; never silently fall back to ad-hoc or a different signer.
