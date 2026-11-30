@@ -1,0 +1,208 @@
+/* remote font @import removed by sync: fonts are bundled (src/app-shell/fonts.css) */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Surfaces */
+  --surface-0: #fafafa; --surface-1: #ffffff; --surface-2: #f4f4f5;
+  --surface-3: #e4e4e7;
+
+  /* Text */
+  --ink-1: #09090b; --ink-2: #52525b; --ink-3: #a1a1aa; --ink-4: #d4d4d8;
+
+  /* Borders */
+  --line: #e4e4e7; --line-2: #f4f4f5;
+
+  /* Accent — black CTA, minimal */
+  --accent: #18181b; --accent-hover: #09090b;
+  --accent-soft: #f4f4f5; --accent-glow: rgba(0, 0, 0, 0.06);
+  --on-accent: #ffffff; --on-danger: #ffffff; --on-info: #ffffff;
+
+  /* Semantic */
+  --positive: #16a34a; --positive-soft: #f0fdf4;
+  --warn: #d97706;     --warn-soft: #fffbeb;
+  --danger: #dc2626;   --danger-soft: #fef2f2;
+  --info: #2563eb;     --info-soft: #eff6ff;
+
+  /* shadcn aliases */
+  --foreground: #09090b; --background: #fafafa;
+  --muted: #f4f4f5; --muted-foreground: #a1a1aa;
+  --border: #e4e4e7; --ring: #18181b;
+
+  /* Typography */
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+.dark {
+  --surface-0: #09090b; --surface-1: #18181b; --surface-2: #27272a;
+  --surface-3: #3f3f46;
+
+  --ink-1: #fafafa; --ink-2: #a1a1aa; --ink-3: #52525b; --ink-4: #27272a;
+
+  --line: #27272a; --line-2: #1c1c1f;
+
+  --accent: #fafafa; --accent-hover: #e4e4e7;
+  --accent-soft: #18181b; --accent-glow: rgba(255, 255, 255, 0.06);
+  --on-accent: #09090b; --on-danger: #09090b; --on-info: #09090b;
+
+  --positive: #4ade80; --positive-soft: rgba(74,222,128,0.08);
+  --warn: #fbbf24;     --warn-soft: rgba(251,191,36,0.08);
+  --danger: #f87171;   --danger-soft: rgba(248,113,113,0.08);
+  --info: #60a5fa;     --info-soft: rgba(96,165,250,0.08);
+
+  --foreground: #fafafa; --background: #09090b;
+  --muted: #18181b; --muted-foreground: #52525b;
+  --border: #27272a; --ring: #fafafa;
+}
+
+@layer base {
+  body {
+    @apply bg-[var(--background)] text-[var(--foreground)];
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  * {
+    @apply border-[var(--border)];
+  }
+}
+
+@layer components {
+  /* Gradient text - simplified to solid accent color */
+  .gradient-text {
+    @apply text-primary-500;
+  }
+
+  /* Gradient border - simplified to solid accent border */
+  .gradient-border {
+    @apply border border-primary-500;
+  }
+
+  /* Glass effect */
+  .glass {
+    @apply bg-white/80 dark:bg-zinc-900/80 backdrop-blur-xl;
+  }
+
+  /* Card styles */
+  .card {
+    @apply rounded-2xl border border-[var(--border)] bg-white dark:bg-zinc-900 shadow-sm;
+  }
+
+  /* Live recording pulse */
+  .live-pulse {
+    @apply relative;
+  }
+
+  .live-pulse::after {
+    content: '';
+    @apply absolute inset-0 rounded-full bg-red-500/30 animate-ping;
+  }
+
+  /* Scrollbar styling */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    @apply bg-zinc-300 dark:bg-zinc-700 rounded-full;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    @apply bg-zinc-400 dark:bg-zinc-600;
+  }
+}
+
+@layer utilities {
+  .text-balance { text-wrap: balance; }
+}
+
+/* GSAP initial states — hidden until GSAP animates them in */
+.hero-badge, .hero-h1, .hero-sub, .hero-cta, .hero-visual {
+  opacity: 0;
+}
+.hero-badge, .hero-cta { transform: translateY(12px); }
+.hero-h1 { transform: translateY(20px); }
+.hero-sub { transform: translateY(14px); }
+.hero-visual { transform: translateY(28px); }
+
+/* ═══════════════ ANIMATIONS ═══════════════ */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes pulse-dot {
+  0%, 100% { transform: scale(1); opacity: 0.5; }
+  50%      { transform: scale(1.6); opacity: 1; }
+}
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+/* Stagger children — each direct child fades up with delay */
+.animate-stagger > * {
+  opacity: 0;
+  animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.animate-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.animate-stagger > *:nth-child(2) { animation-delay: 60ms; }
+.animate-stagger > *:nth-child(3) { animation-delay: 120ms; }
+.animate-stagger > *:nth-child(4) { animation-delay: 180ms; }
+.animate-stagger > *:nth-child(5) { animation-delay: 240ms; }
+.animate-stagger > *:nth-child(6) { animation-delay: 300ms; }
+.animate-stagger > *:nth-child(7) { animation-delay: 360ms; }
+.animate-stagger > *:nth-child(8) { animation-delay: 420ms; }
+
+/* Scroll reveal — uses view-timeline where supported, IntersectionObserver fallback */
+.scroll-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.scroll-reveal.revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Micro-interactions */
+.hover-lift {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px -8px rgba(0,0,0,0.12);
+}
+.hover-glow { transition: box-shadow 0.2s; }
+.hover-glow:hover { box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* Button press */
+.btn-press { transition: transform 0.1s; }
+.btn-press:active { transform: scale(0.97); }
+
+/* Pulse dot */
+.pulse-dot {
+  animation: pulse-dot 1.6s ease-in-out infinite;
+}
+
+/* Skeleton loading */
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-1) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+  border-radius: 6px;
+}

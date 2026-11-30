@@ -46,7 +46,7 @@ export type Backend = 'auto' | 'vulkan'
 export const backendOrder = (platform: string, env: Record<string, string | undefined>, saved?: Backend): Backend[] =>
   platform === 'darwin' || env.NODE_LLAMA_CPP_GPU ? ['auto'] : saved === 'vulkan' ? ['vulkan', 'auto'] : ['auto', 'vulkan']
 
-export type ChatRequest = { messages: EngineMessage[]; maxTokens?: number; thoughtBudget?: number; /** instead of the family's sampling temperature */ temperature?: number }
+export type ChatRequest = { messages: EngineMessage[]; maxTokens?: number; thoughtBudget?: number; /** instead of the family's sampling temperature */ temperature?: number; /** the answer is JSON following this schema */ schema?: object }
 
 export interface Engine {
   load(modelPath: string, contextSize: number, minContext: number): Promise<{ contextSize: number }>
@@ -269,7 +269,7 @@ export class UtilityEngine implements Engine {
   count(texts: string[]) { return this.call<number[]>({ type: 'count', texts }).done }
   chat(req: ChatRequest, onToken: (text: string) => void, signal?: AbortSignal) {
     if (signal?.aborted) return Promise.reject(new Error('Stopped'))
-    const { id, done } = this.call<string>({ type: 'chat', messages: req.messages, thoughtBudget: req.thoughtBudget ?? 0, ...(req.maxTokens ? { maxTokens: req.maxTokens } : {}), ...(req.temperature !== undefined ? { temperature: req.temperature } : {}) }, onToken)
+    const { id, done } = this.call<string>({ type: 'chat', messages: req.messages, thoughtBudget: req.thoughtBudget ?? 0, ...(req.schema ? { schema: req.schema } : {}), ...(req.maxTokens ? { maxTokens: req.maxTokens } : {}), ...(req.temperature !== undefined ? { temperature: req.temperature } : {}) }, onToken)
     // the first word: reading the prompt in comes before it
     this.watch(id, 'the first word', this.limits.firstTokenMs, this.limits.cpuFirstTokenMs)
     signal?.addEventListener('abort', () => { this.call({ type: 'abort', targetId: id }).done.catch(() => {}) }, { once: true })

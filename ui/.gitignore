@@ -1,0 +1,26 @@
+node_modules
+/dist
+.env
+.env.local
+*.log
+.DS_Store
+# generated native projects are checked in once created (ios/, android/); build output is not
+ios/App/Pods
+ios/App/build
+android/.gradle
+android/build
+android/app/build
+
+.vitest/
+electron/node_modules
+electron/app
+electron/build
+electron/generated
+
+.omc/
+android/local.properties
+scripts/.synced-files.json.bak
+plugins/spreix-recorder/helpers/mac/spreix-capture
+plugins/*/android/build
+plugins/*/android/.gradle
+release-artifacts/

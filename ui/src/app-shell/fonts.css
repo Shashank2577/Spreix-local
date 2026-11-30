@@ -1,0 +1,30 @@
+/* v2 type system, bundled so the app never needs the network to render text. */
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/newsreader/500.css';
+@import '@fontsource/newsreader/600.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/500.css';
+@import '@fontsource/plus-jakarta-sans/400.css';
+@import '@fontsource/plus-jakarta-sans/500.css';
+@import '@fontsource/plus-jakarta-sans/600.css';
+@import '@fontsource/plus-jakarta-sans/700.css';
+
+.v2-fonts {
+  --font-v2-sans: 'Inter', system-ui, sans-serif;
+  --font-v2-serif: 'Newsreader', Georgia, serif;
+  --font-v2-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+:root { --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif; }
+body { font-family: var(--font-sans); }
+
+/*
+ * Edge-to-edge: on Android 15+ and iOS the app draws under the status bar / gesture bar. Capacitor's
+ * SystemBars plugin exposes the insets as --safe-area-inset-* (older WebViews lack env()); env()
+ * covers iOS and current WebViews. The ported pages know nothing about this, so the shell pads once.
+ */
+#root {
+  padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  box-sizing: border-box;
+}

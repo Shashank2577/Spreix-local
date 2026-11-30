@@ -12,6 +12,13 @@ export class FakeEngine implements Engine {
   async chat(req: ChatRequest, onToken: (text: string) => void, signal?: AbortSignal): Promise<string> {
     const prompt = req.messages.at(-1)?.content ?? ''
     fakePrompts.notes.push(prompt)
+    // the Spreix analysis (analysis/index.ts): a fixed answer in its schema
+    if (req.schema && prompt.includes('Fill in the meeting analysis as JSON')) return this.stream(JSON.stringify({
+      executiveSummary: 'The team planned the launch: the site goes live on Tuesday and the email goes out on Wednesday.',
+      keyTopics: [{ topic: 'Launch plan', importance: 9, context: 'The site and the email dates.' }],
+      decisions: ['The site goes live on Tuesday'], risks: [], openQuestions: ['Who writes the launch email?'],
+      actionItems: [{ title: 'Send the launch email', owner: 'You', due: 'Wednesday', priority: 'high' }],
+    }), onToken, signal)
     if (prompt.startsWith('Suggest one existing folder')) {
       const data = JSON.parse(prompt.slice(prompt.indexOf('{')))
       // sure only of a folder the meeting's title names, like "Customer call with Acme" for Acme

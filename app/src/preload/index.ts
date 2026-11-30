@@ -6,6 +6,9 @@ import { capabilities, platformOf } from '../shared/platform'
 import { phoneCompanionOn, type CompanionStatus } from '../shared/companion'
 import type { AutoExportState, CloudSyncState, DictationState, VoiceState, ChatView, ConversationSummary, ConversationView, NoteView, PromptAction, SetupState, UpdateStatus, WidgetView, SpreixApi } from '../shared/types'
 
+// the Spreix screens (ui/) find their backend on this computer through this
+contextBridge.exposeInMainWorld('spreixLocal', { apiBase: 'spreix-api://local', platform: process.platform })
+
 const api: SpreixApi = {
   reportRendererError: report => ipcRenderer.send('renderer:error', report),
   platform: process.platform,

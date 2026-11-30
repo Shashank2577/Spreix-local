@@ -21,7 +21,7 @@ import { resumesNote } from '../shared/agendaNote'
 import { relaunchOptions, stripAppImageEnv } from './relaunch'
 import { capabilities, micListHelper, platformOf, supportedKinds } from '../shared/platform'
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, Notification, powerMonitor, protocol, safeStorage, screen, shell } from 'electron'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -88,6 +88,9 @@ import { hookBackup } from './backupIpc'
 import { hookAutoExport } from './autoExportIpc'
 import { hookCloudSync } from './sync/ipc'
 import { hookDictation } from './dictation'
+import { ask as askMeeting } from './chat'
+import { API_SCHEME, createLocalApi, mixTracks } from './localApi'
+import { analyse } from './analysis'
 import { hookVoice } from './voice'
 import { hookScreenCapture, readIndex as readSlideIndex, slidesForNotes } from './screen/capture'
 import { hookFolders } from './foldersIpc'
@@ -107,7 +110,9 @@ import { copyFile, mkdir, rename } from 'node:fs/promises'
 import type { NoteSaveResult, StartResult } from '../shared/types'
 
 // the transcript's player streams each meeting's audio from here; seeking needs stream support (before ready)
-protocol.registerSchemesAsPrivileged([{ scheme: AUDIO_SCHEME, privileges: { standard: true, secure: true, stream: true } }])
+protocol.registerSchemesAsPrivileged([{ scheme: AUDIO_SCHEME, privileges: { standard: true, secure: true, stream: true } },
+  // the Spreix screens' backend on this computer (localApi): fetch-able, streamed, never a network port
+  { scheme: API_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }])
 
 app.setName('Spreix Local')
 // Windows shows notifications only for an app with this id (the installer's shortcut carries the same one, electron-builder appId)
@@ -164,6 +169,8 @@ function openExternally(url: string) {
 let updateWidgetVisibility = () => {}
 let recordingPillChanged = (_on: boolean) => {}
 let sendWidgetTranscript = (_channel: string, _value: unknown) => {}
+/** the page the main window shows: the Spreix screens (ui/, built into out/ui), or the base app's with SPREIX_UI=classic */
+const mainPage = () => process.env.SPREIX_UI === 'classic' ? join(__dirname, '../renderer/index.html') : join(__dirname, '../ui/index.html')
 function createWindow() {
   // the size and place it was left at (windowState.ts); test runs (fake mode) always start at the default, so one
   // test's resize never carries into the next
@@ -199,13 +206,13 @@ function createWindow() {
   }
   win.webContents.setWindowOpenHandler(({ url }) => { openExternally(url); return { action: 'deny' } })
   win.webContents.on('will-navigate', (e, url) => {
-    const ownPage = process.env.ELECTRON_RENDERER_URL ? url.startsWith(process.env.ELECTRON_RENDERER_URL) : url === pathToFileURL(join(__dirname, '../renderer/index.html')).toString()
+    const ownPage = process.env.ELECTRON_RENDERER_URL ? url.startsWith(process.env.ELECTRON_RENDERER_URL) : url.split('#')[0] === pathToFileURL(mainPage()).toString()
     if (ownPage) return
     e.preventDefault()
     openExternally(url)
   })
   if (process.env.ELECTRON_RENDERER_URL) win.loadURL(process.env.ELECTRON_RENDERER_URL)
-  else win.loadFile(join(__dirname, '../renderer/index.html'))
+  else win.loadFile(mainPage())
   const visibilityChanged = () => { updateWidgetVisibility(); updateMainMenu() }
   win.on('focus', visibilityChanged)
   win.on('blur', visibilityChanged)
@@ -380,6 +387,8 @@ let storeRef: Store | undefined
 let indexerRef: { schedule(): Promise<unknown> } | undefined
 
 /** Notice calls, offer to take notes, stop when the call ends (or ask, with that setting off). Starts nothing without a click. */
+/** start recording now, from outside startDetection (the Spreix screens' local API) */
+let startNow: (o: { title?: string }) => Promise<StartResult> = async () => ({ error: 'failed' })
 function startDetection() {
   if (isFake()) setHelper(fakeHelper)
   // On a Mac one mic watch runs for Spreix Local's whole life: a new helper per reading wore out coreaudiod and powerd (#143)
@@ -469,6 +478,7 @@ function startDetection() {
       return { error: 'failed' }
     }
   }
+  startNow = (o) => startNotes(o)
   ipcMain.handle('meetings:start', (_e, eventId: unknown, folderId?: unknown): Promise<StartResult> | StartResult => {
     if (folderId !== undefined && !isId(folderId)) return { error: 'failed' }
     return startNotes({ eventId: typeof eventId === 'string' ? eventId : undefined, folderId })
@@ -820,7 +830,18 @@ app.whenReady().then(() => {
   })
   const notes = hookNotes({
     slides: (id) => slidesForNotes(readSlideIndex(join(userDataDir(), 'meetings', id))),
-    summarized: id => { folderSuggestions.schedule(id); void removeRecording(id, true) },
+    summarized: id => {
+      folderSuggestions.schedule(id); void removeRecording(id, true)
+      // the Spreix analysis (summary, topics, decisions, action items) from the notes just written
+      void queue.enqueue(async (signal) => {
+        const m = store.meeting(id)
+        if (!m || signal.aborted) return
+        const llm = await model.llm(signal)
+        await analyse({ llm, meeting: m, notes: store.notes(id), segments: store.segments(id), dir: join(userDataDir(), 'meetings', id), people: [me(), ...m.attendees.map((a) => a.name ?? '').filter(Boolean)] })
+          .catch((e) => console.error('ANALYSIS failed', id, e))
+        win?.webContents.send('meetings:changed')
+      }, 'enhance', id).catch(() => {})
+    },
     // Windows and Linux: a note waiting while the model loads says so (a Mac shows what it always did)
     showLoading: platform !== 'darwin',
     summaryLanguage: () => summaryLanguageSetting(loadSettings(settingsFile)),
@@ -1023,6 +1044,30 @@ app.whenReady().then(() => {
   hookScreenCapture({ settingsFile, modelsDir: modelsFolder(), meetingDir, window: () => win })
   // reading notes and answers aloud with a local voice (Kokoro), downloaded the first time it is used
   hookVoice({ settingsFile, modelsDir: modelsFolder(), window: () => win })
+  // the Spreix screens' backend, answered from this computer's meetings
+  const localApi = createLocalApi({
+    store, meetingDir, myName: me, appVersion: app.getVersion(), tasksFile: join(userDataDir(), 'tasks.json'),
+    start: async (title) => { const r = await startNow({ title }); return 'error' in r ? r : r.alreadyRecording ? { error: 'busy' } : { id: r.id } },
+    stop: (id) => { if (activeMeeting()?.id !== id) return false; stopMeeting(id, 'note'); return true },
+    setup: () => setup.state,
+    settings: {
+      get: () => { const s = loadSettings(settingsFile); return { myName: me(), spoken: s.spoken ?? 'en' } },
+      set: (patch) => { if (typeof patch.myName === 'string') updateSettings(settingsFile, { myName: patch.myName.trim().slice(0, 80) || undefined }); const s = loadSettings(settingsFile); return { myName: me(), spoken: s.spoken ?? 'en' } },
+    },
+    notesBusy: (id) => ['waiting', 'writing'].includes(notes.view(id).status), transcribing: (id) => transcriptOpen(id) || savedTranscriptions.owns(id),
+    ask: (id, question, history, onStep) => askMeeting({ store, queue, model }, id, question, history,
+      { onStep: (s) => onStep(s.kind === 'loading' ? 'Loading the notes model' : 'Reading the meeting') }),
+    mixAudio: async (id) => {
+      const dir = meetingDir(id), out = join(dir, 'mix.wav')
+      const files = (['me', 'them'] as const).map((t) => trackFile(dir, t, audioKinds)).filter((f): f is string => !!f)
+      if (!files.length) return null
+      if (existsSync(out) && files.every((f) => statSync(f).mtimeMs <= statSync(out).mtimeMs)) return out
+      await recordingSettled(id)
+      await mixTracks(out, files.map((f) => (isFake() ? wavDecode(f) : helperDecode(audioHelperPath(), f))))
+      return out
+    },
+  })
+  protocol.handle(API_SCHEME, (req) => localApi.handle(req))
   // Sync to the cloud: off until the person adds a bucket and its keys; then every finished meeting goes up
   hookCloudSync({ settingsFile, indexFile: join(userDataDir(), 'cloud-sync.json'), store, meetingDir, window: () => win, appVersion: app.getVersion(),
     busy: (id) => ['waiting', 'writing'].includes(notes.view(id).status), seal: sealSecret, open: openSecret })

@@ -187,7 +187,7 @@ export function createLlm(o: { platform?: string; log?: EngineLog } = {}) {
       }
     },
     /** the answer, without control tags; onToken gets it as it is written (thought: thinking, never shown) */
-    async chat(req: { messages: EngineMessage[]; maxTokens?: number; thoughtBudget: number; temperature?: number }, onToken: (text: string, thought?: boolean) => void, signal?: AbortSignal, onTiming?: (text: string) => void): Promise<string> {
+    async chat(req: { messages: EngineMessage[]; maxTokens?: number; thoughtBudget: number; temperature?: number; schema?: object }, onToken: (text: string, thought?: boolean) => void, signal?: AbortSignal, onTiming?: (text: string) => void): Promise<string> {
       if (!main || !model) throw new Error('No model loaded')
       const last = req.messages.at(-1)
       if (!last || last.role !== 'user') throw new Error('Last message must be from the user')
@@ -196,8 +196,11 @@ export function createLlm(o: { platform?: string; log?: EngineLog } = {}) {
       const clean = streamCleaner((t) => onToken(t, true))
       const session = new LlamaChatSession({ contextSequence: main, chatWrapper: chatWrapper() })
       session.setChatHistory(toHistory(req.messages.slice(0, -1)))
+      // structured output: the model can only write JSON that follows the schema
+      const grammar = req.schema ? await (await getL()).createGrammarForJsonSchema(req.schema as never) : undefined
       try {
         await session.prompt(last.content, {
+          ...(grammar ? { grammar } : {}),
           ...samplingFor(model.fileInfo.metadata.general.architecture),
           // a fixed answer wanted (who is who): colder than the family's sampling, so the same meeting names the same people each time
           ...(req.temperature !== undefined ? { temperature: req.temperature } : {}),

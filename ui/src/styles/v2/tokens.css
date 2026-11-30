@@ -1,0 +1,268 @@
+/*
+ * Spreix V2 — Design tokens (Slice 0 chassis)
+ *
+ * Scoped under `.v2-scope` so the redesign does not leak into existing pages.
+ * The v2 preview route wraps its content in <div class="v2-scope">; everything
+ * else continues to use globals.css unchanged.
+ *
+ * Tokens mirror redesign/mockups/_tokens-v2.css.
+ */
+
+.v2-scope {
+  --surface-0: #fafafa;
+  --surface-1: #ffffff;
+  --surface-2: #f4f4f5;
+  --surface-3: #e4e4e7;
+
+  --ink-1: #09090b;
+  --ink-2: #52525b;
+  --ink-3: #a1a1aa;
+  --ink-4: #d4d4d8;
+
+  --line: #e4e4e7;
+  --line-2: #f4f4f5;
+
+  --accent: #18181b;
+  --accent-hover: #09090b;
+  --accent-soft: #f4f4f5;
+  --accent-glow: rgba(0, 0, 0, 0.06);
+  /* Label colours for filled surfaces: always pair bg-[var(--accent)] with
+   * text-[var(--on-accent)] (never text-white: the dark accent is near-white). */
+  --on-accent: #ffffff;
+  --on-danger: #ffffff;
+  --on-info: #ffffff;
+
+  --positive: #16a34a;
+  --positive-soft: #f0fdf4;
+  --warn: #d97706;
+  --warn-soft: #fffbeb;
+  --danger: #dc2626;
+  --danger-soft: #fef2f2;
+  --info: #2563eb;
+  --info-soft: #eff6ff;
+  --live: #dc2626;
+  --live-glow: rgba(220, 38, 38, 0.15);
+
+  --s-0: 2px;
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 28px;
+  --s-7: 40px;
+  --s-8: 56px;
+
+  --r-sm: 5px;
+  --r-md: 8px;
+  --r-lg: 10px;
+  --r-xl: 12px;
+  --r-pill: 999px;
+
+  --elev-1: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --elev-2: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --elev-3: 0 4px 12px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --elev-float: 0 8px 24px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --dur-fast: 120ms;
+  --dur-normal: 200ms;
+  --dur-slow: 400ms;
+  --dur-page: 600ms;
+
+  --sidebar-w: 220px;
+  --sidebar-collapsed-w: 72px;
+  --rail-w: 340px;
+
+  /* shadcn-compatible alias map — slot v2 tokens into shadcn's variable names.
+   * shadcn components reference --background, --foreground, --primary, etc.
+   * By aliasing inside .v2-scope they pick up v2 accent/surfaces automatically. */
+  --background: var(--surface-0);
+  --foreground: var(--ink-1);
+  --card: var(--surface-1);
+  --card-foreground: var(--ink-1);
+  --popover: var(--surface-1);
+  --popover-foreground: var(--ink-1);
+  --primary: var(--accent);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--ink-1);
+  --muted: var(--surface-2);
+  --muted-foreground: var(--ink-3);
+  --accent-shadcn: var(--surface-2);
+  --accent-foreground: var(--ink-1);
+  --destructive: var(--danger);
+  --destructive-foreground: var(--on-danger);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--accent);
+  --radius: var(--r-md);
+}
+
+/* Dark mode — applies when EITHER the .dark class is on a parent (next-themes)
+ * OR data-theme="dark" matches the mockup convention. */
+.dark .v2-scope,
+[data-theme="dark"] .v2-scope,
+.v2-scope.dark,
+.v2-scope[data-theme="dark"] {
+  --surface-0: #09090b;
+  --surface-1: #18181b;
+  --surface-2: #27272a;
+  --surface-3: #3f3f46;
+
+  --ink-1: #fafafa;
+  --ink-2: #a1a1aa;
+  --ink-3: #52525b;
+  --ink-4: #27272a;
+
+  --line: #27272a;
+  --line-2: #1c1c1f;
+
+  --accent: #fafafa;
+  --accent-hover: #e4e4e7;
+  --accent-soft: #18181b;
+  --accent-glow: rgba(255, 255, 255, 0.06);
+  --on-accent: #09090b;
+  --on-danger: #09090b;
+  --on-info: #09090b;
+
+  --positive: #4ade80;
+  --positive-soft: rgba(74, 222, 128, 0.08);
+  --warn: #fbbf24;
+  --warn-soft: rgba(251, 191, 36, 0.08);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.08);
+  --info: #60a5fa;
+  --info-soft: rgba(96, 165, 250, 0.08);
+  --live: #f87171;
+  --live-glow: rgba(248, 113, 113, 0.2);
+
+  --elev-1: 0 1px 0 var(--line);
+  --elev-2: 0 1px 0 var(--line), 0 4px 12px -8px rgba(0, 0, 0, 0.4);
+  --elev-3: 0 4px 24px -12px rgba(0, 0, 0, 0.5);
+  --elev-float: 0 8px 40px -16px rgba(0, 0, 0, 0.6);
+}
+
+/* --- v2 typography classes (scoped) ----------------------------------- */
+.v2-scope .t-display {
+  font: 700 44px/50px "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+  letter-spacing: -0.03em;
+}
+.v2-scope .t-h1 {
+  font: 700 28px/34px "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+  letter-spacing: -0.02em;
+}
+.v2-scope .t-h2 {
+  font: 600 20px/26px "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+  letter-spacing: -0.01em;
+}
+.v2-scope .t-h3 {
+  font: 600 15px/20px "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+  letter-spacing: -0.01em;
+}
+.v2-scope .t-body {
+  font: 400 14px/22px "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+}
+.v2-scope .t-body-sm {
+  font: 400 12px/18px "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+}
+.v2-scope .t-meta {
+  font: 600 10.5px/14px "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.v2-scope .t-mono {
+  font: 400 12px/18px "JetBrains Mono", ui-monospace, monospace;
+}
+.v2-scope .t-num {
+  font: 700 26px/30px "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* --- v2 base body color inside the scope ------------------------------ */
+.v2-scope {
+  background: var(--surface-0);
+  color: var(--ink-1);
+  /* Inter for UI text, body size 15/22 from the type scale (redesign/04-design-system.md). */
+  font-family: var(--font-v2-sans), ui-sans-serif, system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 22px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Display and page titles: Newsreader (h1 36/42, display 56/60). */
+.v2-scope .font-v2-serif {
+  font-family: var(--font-v2-serif), Georgia, serif;
+  font-optical-sizing: auto;
+}
+
+/* --- v2 keyframes (renamed to avoid clashing with globals.css) -------- */
+@keyframes v2-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.4; }
+  50% { transform: scale(1.5); opacity: 1; }
+}
+@keyframes v2-fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes v2-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes v2-scale-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes v2-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes v2-live-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--live-glow); }
+  50% { box-shadow: 0 0 0 8px transparent; }
+}
+
+/* --- mobile bottom nav (custom; shadcn does not provide one) ---------- */
+.v2-scope .v2-mobile-nav {
+  display: none;
+}
+@media (max-width: 768px) {
+  .v2-scope .v2-mobile-nav {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--surface-1);
+    border-top: 1px solid var(--line);
+    padding: 6px 8px env(safe-area-inset-bottom);
+    z-index: 100;
+    justify-content: space-around;
+  }
+  .v2-scope .v2-mobile-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 10px;
+    color: var(--ink-3);
+    font-size: 10px;
+    font-weight: 500;
+    transition: color var(--dur-fast);
+  }
+  .v2-scope .v2-mobile-nav-item.active {
+    color: var(--accent);
+  }
+  .v2-scope .v2-mobile-nav-item svg {
+    width: 20px;
+    height: 20px;
+  }
+  .v2-scope .v2-has-mobile-nav {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+}
