@@ -8,6 +8,7 @@ import type { Meeting } from '../store'
 import type { ScreenCaptureState, Slide } from '../../shared/types'
 import { Worker } from 'node:worker_threads'
 import { bgraToRgb, ensureMirage, mirageSupported, slideText, type MirageResult } from './mirage'
+import { createSlideReader } from './ocr'
 
 /** Mirage in its worker thread (screen/worker.ts): one image at a time */
 type Mirage = { describe(rgb: Buffer, width: number, height: number): Promise<MirageResult> }
@@ -123,7 +124,10 @@ export function hookScreenCapture(d: { settingsFile: string; modelsDir: string; 
       .finally(() => { loading = null })
     return loading
   }
-  const state = (): ScreenCaptureState => ({ ...cfg(), available: true, ocr })
+  // the text: Tesseract (English and Hindi); Mirage where Tesseract did not load
+  const tesseract = createSlideReader({ dir: d.modelsDir })
+  let tesseractFailed = false
+  const state = (): ScreenCaptureState => ({ ...cfg(), available: true, ocr: ocr || !tesseractFailed })
   const tell = (id: string) => { const w = d.window(); if (w && !w.isDestroyed()) w.webContents.send('screen-capture:slides', id) }
 
   type Run = { id: string; dir: string; startedAt: number; timer: NodeJS.Timeout; keep: (t: Uint8Array) => boolean; busy: boolean; slides: SlideEntry[]; reading: Promise<void> }
@@ -150,7 +154,18 @@ export function hookScreenCapture(d: { settingsFile: string; modelsDir: string; 
       writeIndex(r.dir, r.slides)
       tell(r.id)
       // reading the text can take a couple of seconds: one at a time, behind the capture
+      const png = img.toPNG()
       r.reading = r.reading.then(async () => {
+        if (!tesseractFailed) {
+          const t0 = performance.now()
+          try {
+            entry.text = await tesseract.read(png)
+            console.info('SCREEN', `read ${file} in ${((performance.now() - t0) / 1000).toFixed(1)} s: ${entry.text.split('\n').filter(Boolean).length} lines`)
+            writeIndex(r.dir, r.slides)
+            tell(r.id)
+            return
+          } catch (e) { tesseractFailed = true; console.error('SCREEN: Tesseract did not load; Mirage reads the slides (English only)', e) }
+        }
         const m = await model()
         if (!m) return
         const t0 = performance.now()
@@ -170,7 +185,8 @@ export function hookScreenCapture(d: { settingsFile: string; modelsDir: string; 
     const slides = readIndex(dir)
     const r: Run = { id: m.id, dir, startedAt: m.startedAt, keep: keeper(), busy: false, slides, reading: Promise.resolve(), timer: setInterval(() => void look(r), cfg().everySec * 1000) }
     run = r
-    void model()
+    // Tesseract warms up while the first slide is awaited; Mirage only where Tesseract failed
+    if (tesseractFailed) void model()
     console.info('SCREEN', `looking at the screen every ${cfg().everySec} s for ${m.id}`)
   }
   const stop = async () => {
@@ -190,7 +206,6 @@ export function hookScreenCapture(d: { settingsFile: string; modelsDir: string; 
     if (typeof p.on === 'boolean') next.on = p.on
     if (typeof p.everySec === 'number' && Number.isFinite(p.everySec)) next.everySec = Math.min(30, Math.max(2, Math.round(p.everySec)))
     updateSettings(d.settingsFile, { screenCapture: next })
-    if (next.on && !isFake()) void model()
     return state()
   })
   ipcMain.handle('screen-capture:slides', (_e, id: unknown): Slide[] => {

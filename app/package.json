@@ -18,6 +18,8 @@
     "@fontsource/newsreader": "5",
     "@fontsource/plus-jakarta-sans": "5",
     "@huggingface/transformers": "3.8.1",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/hin": "1.0.0",
     "bonjour-service": "1.4.4",
     "chrono-node": "2.10.3",
     "electron-updater": "6.8.10",
@@ -25,7 +27,8 @@
     "koffi": "2.15.6",
     "kokoro-js": "1.2.1",
     "libsodium-wrappers-sumo": "0.8.4",
-    "node-llama-cpp": "3.22.1"
+    "node-llama-cpp": "3.22.1",
+    "tesseract.js": "6"
   },
   "devDependencies": {
     "@animate-ui/react": "2.0.0",

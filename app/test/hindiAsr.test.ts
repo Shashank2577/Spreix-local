@@ -32,3 +32,11 @@ describe('Hindi with Qwen3-ASR', () => {
     expect(get).toHaveBeenCalled()
   })
 })
+
+import { slideLines } from '../src/main/screen/ocr'
+describe("a slide's text", () => {
+  it('keeps Hindi and English lines, without bullets read as marks, blanks or repeats', () => {
+    expect(slideLines('Q3 Pricing — तीसरी तिमाही\n» Team plan: $12 per seat\n« एंटरप्राइज़ ग्राहकों को 10% छूट\n\n|\n» Team plan: $12 per seat\n'))
+      .toBe('Q3 Pricing — तीसरी तिमाही\nTeam plan: $12 per seat\nएंटरप्राइज़ ग्राहकों को 10% छूट')
+  })
+})
