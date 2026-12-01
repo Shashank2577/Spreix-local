@@ -416,7 +416,8 @@ function createReader(o: Opts): (c: Chunk, opt?: { partial?: boolean }, heard?: 
         const p = fell[c.track] ? 'failed' : await tryParakeet(c)
         if (p !== 'failed' && p.text.trim() && !p.flagged) r = { ...r, lines: p.lines, text: p.text }
       } else if (!parakeetCovers(r.language) && !isGarbled(r.text) && r.prob >= MIN_LOCK_PROB) uncovered(r.language)
-      if (!parakeetCovers(r.language) && pk.lid && !isGarbled(r.text)) {
+      // (not for Hindi where its own model is in: that one reads the chunk next, so the bigger whisper is never loaded for it)
+      if (!parakeetCovers(r.language) && pk.lid && !isGarbled(r.text) && !(o.hindi?.ready() && readsHindi(r.language))) {
         // the small whisper only heard which language it is: the bigger one reads it
         const again = await call(c, r.language)
         if (again.text.trim() && !isGarbled(again.text)) r = { ...again, language: r.language, prob: Math.max(again.prob, r.prob) }
