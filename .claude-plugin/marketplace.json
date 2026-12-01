@@ -1,0 +1,8 @@
+{
+  "name": "spreix",
+  "owner": { "name": "Spreix" },
+  "metadata": { "description": "Agents for the meetings Spreix Local records on your computer" },
+  "plugins": [
+    { "name": "spreix", "source": "./claude-plugin", "description": "Turn meetings recorded in Spreix Local into documents, whiteboards, reports and follow-ups, with agents that check each other and new agents made from one line." }
+  ]
+}

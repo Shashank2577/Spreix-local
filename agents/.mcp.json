@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "spreix-local": {
-      "command": "/Applications/Spreix Local.app/Contents/Resources/bin/spreix-mcp",
-      "args": []
-    }
-  }
-}

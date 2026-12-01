@@ -58,6 +58,8 @@ export type McpDeps = {
   version: string
   /** a finished meeting's audio files (none while it records) */
   audio: (id: string) => Promise<Array<{ track: Track; path: string }>>
+  /** the slides kept from the screen during a meeting (screen/capture.ts): the image's path, when it was shown, the text read from it */
+  slides?: (id: string) => Array<{ path: string; atMs: number; text: string }>
   app: McpApp
   /** the computer, for the words other apps' models read (a Mac when left out) */
   platform?: string
@@ -104,6 +106,8 @@ const readTools = (platform: string): Tool[] => [
   { name: 'get_audio', description: platform === 'darwin'
     ? "A meeting's recording as files on this Mac: one per side (track me: the person's microphone; them: the other side of the call), AAC in .m4a. Gives paths, which apps on this Mac can open."
     : "A meeting's recording as files on this computer: one per side (track me: the person's microphone; them: the other side of the call), Ogg Opus in .ogg (AAC in .m4a for a meeting recorded on a Mac). Gives paths, which apps on this computer can open.",
+    inputSchema: { type: 'object', properties: { id: idArg }, required: ['id'] } },
+  { name: 'get_slides', description: "What was on the screen during a meeting: each slide or shared screen Spreix Local kept, in order, with when it was shown (mm:ss, the same clock as get_transcript), the text read from it, and the image as a PNG file on this computer (path), which an app that reads images can open to see charts, diagrams and layout. Empty when screen capture was off.",
     inputSchema: { type: 'object', properties: { id: idArg }, required: ['id'] } },
 ].map((t) => ({ ...t, annotations: readOnly }))
 export const mcpTools = (platform: string): Tool[] => [...readTools(platform), ...changeTools, ...importTools]
@@ -261,6 +265,11 @@ export function createMcp(d: McpDeps): Mcp {
       const n = d.store.notes(m.id)
       const side = oneOf(a, 'side', ['summary', 'my_notes'] as const) ?? 'summary'
       return toMarkdownFile(m, side === 'summary' && n.enhanced != null ? n.enhanced : n.mine, d.store.segments(m.id))
+    },
+    async get_slides(a) {
+      const m = meetingOf(a.id)
+      const clock = (ms: number) => { const sec = Math.floor(ms / 1000); return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}` }
+      return JSON.stringify({ slides: (d.slides?.(m.id) ?? []).map((x, i) => ({ number: i + 1, at: clock(x.atMs), text: x.text, path: x.path })) }, null, 2)
     },
     async get_audio(a) {
       const m = meetingOf(a.id)

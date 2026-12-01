@@ -1122,6 +1122,7 @@ app.whenReady().then(() => {
   const noteSaved = (id: string, r: ReturnType<typeof notes.replace>) => { if (r === 'saved') win?.webContents.send('meetings:changed'); return r }
   void hookMcp({
     store, profile: userDataDir(), me, version: app.getVersion(),
+    slides: (id) => readSlideIndex(join(userDataDir(), 'meetings', id)).map((x) => ({ path: join(userDataDir(), 'meetings', id, 'slides', x.file), atMs: x.atMs, text: x.text })),
     enabled: () => !!loadSettings(settingsFile).aiApps, setEnabled: (on) => { updateSettings(settingsFile, { aiApps: on || undefined }) },
     changesEnabled: () => !!loadSettings(settingsFile).aiAppChanges, setChangesEnabled: (on) => { updateSettings(settingsFile, { aiAppChanges: on || undefined }) },
     app: {

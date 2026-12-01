@@ -1,0 +1,7 @@
+{
+  "name": "spreix",
+  "version": "0.1.0",
+  "description": "Agents for the meetings Spreix Local records: reads transcripts, slides and notes on this computer, writes documents, whiteboards, reports and follow-ups, checks them against what was said, and makes new agents from one line.",
+  "author": { "name": "Spreix" },
+  "keywords": ["meetings", "notes", "transcripts", "agents"]
+}
