@@ -216,6 +216,8 @@ export type SpreixApi = {
     get(): Promise<ScreenCaptureState>
     set(patch: { on?: boolean; everySec?: number }): Promise<ScreenCaptureState>
     slides(meetingId: string): Promise<Slide[]>
+    /** a Mac: System Settings at Screen Recording */
+    openSettings(): Promise<void>
     onSlides(fn: (meetingId: string) => void): () => void
   }
   /** Reading aloud */
@@ -341,7 +343,7 @@ export type SpreixApi = {
   }
   settings: {
     /** myName: what the person is called in meetings (their Mac's full name, macName, when they never changed it) */
-    get(): Promise<{ theme: Theme; openAtLogin: boolean; showInMenuBar: boolean; showNextMeeting: boolean; showRecordingPill: boolean; appVisibility: AppVisibility; /** the language picked; '' follows the Mac */ language: string; /** the language in use */ locale: string; /** the Mac's language, among Spreix Local's */ systemLocale: string; myName: string; macName: string; /** a recording stops by itself when its call ends (off: ask first) */ stopWhenCallEnds: boolean; recordingReminder: boolean; includeRecordingCredit: boolean; keepRecordings: boolean; /** personal jargon, spelled as typed */ jargon: string[]; /** the language people speak in meetings */ spoken: import('./spoken').Spoken; /** default summary language; '' follows the meeting */ summaryLanguage: string }>
+    get(): Promise<{ theme: Theme; openAtLogin: boolean; showInMenuBar: boolean; showNextMeeting: boolean; showRecordingPill: boolean; appVisibility: AppVisibility; /** the language picked; '' follows the Mac */ language: string; /** the language in use */ locale: string; /** the Mac's language, among Spreix Local's */ systemLocale: string; myName: string; macName: string; /** a recording stops by itself when its call ends (off: ask first) */ stopWhenCallEnds: boolean; recordingReminder: boolean; includeRecordingCredit: boolean; keepRecordings: boolean; /** personal jargon, spelled as typed */ jargon: string[]; /** the language people speak in meetings */ spoken: import('./spoken').Spoken; hinglish: boolean; /** default summary language; '' follows the meeting */ summaryLanguage: string }>
     /** blank goes back to the Mac's full name */
     setName(name: string): Promise<void>
     setTheme(v: Theme): Promise<void>
@@ -363,6 +365,8 @@ export type SpreixApi = {
     onLanguage(cb: (locale: string) => void): () => void
     /** English only or Multi-language: the meeting being recorded and the next ones */
     setSpoken(v: import('./spoken').Spoken): Promise<void>
+    /** Hindi and English mixed in one sentence: every line goes to the Hindi model */
+    setHinglish(on: boolean): Promise<void>
   }
   /** finds meetings by date, title, attendees, folders, transcript and notes; nothing typed: the latest. folder: only the meetings in it */
   search: { query(q: string, folder?: string, people?: Person[]): Promise<SearchResult[]>; people(): Promise<Person[]> }
@@ -560,7 +564,7 @@ export type Dictation = { at: number; raw: string; text: string; ms: number; cle
 export type DictationState = { on: boolean; shortcut: string; cleanup: boolean; registered: boolean; phase: DictationPhase; level: number; history: Dictation[]; error: string | null; canInsert: boolean }
 
 /** Screen capture during meetings: the slides kept, with their text */
-export type ScreenCaptureState = { on: boolean; everySec: number; available: boolean; ocr: boolean }
+export type ScreenCaptureState = { on: boolean; everySec: number; available: boolean; ocr: boolean; /** a Mac: Screen Recording is not allowed for Spreix Local in System Settings, so nothing can be captured */ blocked?: boolean }
 export type Slide = { file: string; url: string; atMs: number; text: string }
 
 /** Reading aloud */

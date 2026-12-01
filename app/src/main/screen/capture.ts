@@ -1,4 +1,4 @@
-import { desktopCapturer, ipcMain, nativeImage, screen, type BrowserWindow } from 'electron'
+import { desktopCapturer, ipcMain, nativeImage, screen, shell, systemPreferences, type BrowserWindow } from 'electron'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { onMeetingStart, onMeetingStop } from '../meeting'
@@ -127,7 +127,12 @@ export function hookScreenCapture(d: { settingsFile: string; modelsDir: string; 
   // the text: Tesseract (English and Hindi); Mirage where Tesseract did not load
   const tesseract = createSlideReader({ dir: d.modelsDir })
   let tesseractFailed = false
-  const state = (): ScreenCaptureState => ({ ...cfg(), available: true, ocr: ocr || !tesseractFailed })
+  // a Mac only shows the screen to an app allowed under Privacy & Security → Screen Recording; without it every frame is
+  // the bare desktop picture, so nothing is kept and the note says what to turn on
+  const blocked = () => process.platform === 'darwin' && !isFake() && systemPreferences.getMediaAccessStatus('screen') !== 'granted'
+  const state = (): ScreenCaptureState => ({ ...cfg(), available: true, ocr: ocr || !tesseractFailed, ...(blocked() ? { blocked: true } : {}) })
+  ipcMain.handle('screen-capture:open-settings', () => shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture'))
+  let saidBlocked = false
   const tell = (id: string) => { const w = d.window(); if (w && !w.isDestroyed()) w.webContents.send('screen-capture:slides', id) }
 
   type Run = { id: string; dir: string; startedAt: number; timer: NodeJS.Timeout; keep: (t: Uint8Array) => boolean; busy: boolean; slides: SlideEntry[]; reading: Promise<void> }
@@ -140,6 +145,8 @@ export function hookScreenCapture(d: { settingsFile: string; modelsDir: string; 
       const size = screen.getPrimaryDisplay().size
       const scale = Math.min(1, 1280 / size.width)
       const [src] = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: Math.round(size.width * scale), height: Math.round(size.height * scale) } })
+      // (asking for the sources is also what makes the Mac ask for Screen Recording the first time)
+      if (blocked()) { if (!saidBlocked) { saidBlocked = true; console.warn('SCREEN', 'Screen Recording is not allowed for Spreix Local in System Settings: no slides are kept'); tell(r.id) } return }
       if (!src || src.thumbnail.isEmpty() || run !== r) return
       const img = src.thumbnail
       const { width, height } = img.getSize()

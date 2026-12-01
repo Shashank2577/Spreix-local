@@ -112,7 +112,7 @@ export function StartRecording({ folderId, onUploaded, onGone, emptyActions, tes
           <Menu.Separator className="recording-menu-separator" />
           <Menu.CheckboxItem data-testid="recording-screen" checked={!!screen} closeOnClick={false} disabled={screen === undefined}
             onCheckedChange={(on) => { setScreen(on); void window.spreix.screenCapture.set({ on }).then((s) => setScreen(s.on)) }}>
-            <span className="recording-check" aria-hidden="true">{screen && <Check size={13} />}</span>{t('Capture the screen too')}
+            <span className="recording-check" aria-hidden="true">{screen && <Check size={13} />}</span>{t('Capture slides from the screen')}
           </Menu.CheckboxItem>
         </Menu.Popup>
       </Menu.Positioner>

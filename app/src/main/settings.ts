@@ -64,6 +64,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   jargon?: string[]
   /** the language people speak in meetings: English only unless 'multi' (shared/spoken.ts) */
   spoken?: Spoken
+  /** people mix Hindi and English in one sentence: every line is read by the Hindi model (asr/qwen.ts), which writes both */
+  hinglish?: boolean
   /** the default for newly written summaries; the meeting's language when left out */
   summaryLanguage?: string
   /** a copy of each meeting goes to autoExportFolder as Markdown (autoExport.ts); off unless turned on */

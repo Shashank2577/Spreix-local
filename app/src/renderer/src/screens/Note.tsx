@@ -459,7 +459,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
             {primary === 'transcript' && <div ref={setTranscriptToolbar} className="note-primary-tools" />}
             <span data-testid="note-tab-indicator" className="note-tab-indicator" aria-hidden="true" />
           </div>
-          <NoteSlides id={id} />
+          <NoteSlides id={id} recording={recording} />
         </header>
         {readFailed && <InlineError testId="note-read-error" retry={retryRead} />}
         <div ref={readingArea} className="note-reading-area">

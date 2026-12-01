@@ -128,3 +128,7 @@ h1.note-title-type, .note-title-type input { font-family: var(--font-serif); fon
 .note-source-chip[data-source=meet]::before { background: #1E8E3E; }
 .note-source-chip[data-source=slack]::before, .note-source-chip[data-source=discord]::before { background: #7C3AED; }
 .note-source-chip[data-source=webex]::before, .note-source-chip[data-source=facetime]::before, .note-source-chip[data-source=whatsapp]::before { background: #0F766E; }
+
+/* every turn shows when it was said, on both sides, without hovering */
+.turn-time { opacity: .75; font-size: 11px; }
+.transcript-turn:hover .turn-time, .transcript-turn:has([data-playing]) .turn-time { opacity: 1; }

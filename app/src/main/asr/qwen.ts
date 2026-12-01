@@ -30,6 +30,11 @@ export const QWEN_ASR = {
 export const readsHindi = (language: string | undefined | null): boolean => !!language && /^(hi|hindi|ur|urdu)$/i.test(language)
 
 /** what Qwen3-ASR answers, without its "language Hindi<asr_text>" lead */
+/** the language Qwen3-ASR says a chunk is in ("Hindi", "English"), from its "language Hindi<asr_text>" lead; none when it gave no lead */
+export function asrLanguage(content: string): string | undefined {
+  return /^\s*language\s+([\p{L}]+)/u.exec(content)?.[1]?.toLowerCase()
+}
+
 export function asrText(content: string): string {
   const i = content.lastIndexOf('<asr_text>')
   return (i >= 0 ? content.slice(i + '<asr_text>'.length) : content).replace(/<\/?asr_text>/g, '').trim()
@@ -121,7 +126,7 @@ export function createQwenAsr(d: { binary: string; dir: string; fetchFn?: typeof
   const armIdle = () => { clearTimeout(idle); idle = setTimeout(() => { if (child) { log('spreix-asr let go: no Hindi for a while'); stop() } }, IDLE_MS); idle.unref?.() }
 
   /** the text said in a chunk (16 kHz mono), as Qwen3-ASR hears it */
-  async function read(samples: Float32Array, signal?: AbortSignal): Promise<string> {
+  async function read(samples: Float32Array, signal?: AbortSignal): Promise<{ text: string; language?: string }> {
     const base = await url()
     armIdle()
     const audio = wavBytes(samples).toString('base64')
@@ -131,7 +136,8 @@ export function createQwenAsr(d: { binary: string; dir: string; fetchFn?: typeof
     })
     if (!res.ok) throw new Error(`spreix-asr answered ${res.status}`)
     const j = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> }
-    return asrText(j.choices?.[0]?.message?.content ?? '')
+    const content = j.choices?.[0]?.message?.content ?? ''
+    return { text: asrText(content), language: asrLanguage(content) }
   }
 
   function stop() { clearTimeout(idle); child?.kill(); child = null; starting = null }

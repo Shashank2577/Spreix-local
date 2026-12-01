@@ -123,7 +123,11 @@ type Opts = Target & {
    * Qwen3-ASR (asr/qwen.ts) for chunks whisper heard in Hindi: it reads Hindi, and Hindi mixed with English, far better.
    * read: the text said in a chunk; none (or it fails) and whisper's reading stays.
    */
-  hindi?: { read: (c: Chunk) => Promise<string>; /** the model is downloaded */ ready: () => boolean; /** fetch it (once, in the background) */ fetch: () => void }
+  /**
+   * always: people mix Hindi and English in one sentence (Settings): every finished chunk is read by it too, and its
+   * reading is kept wherever it heard Hindi; a chunk it heard as English keeps the first reading (with its word times).
+   */
+  hindi?: { always?: () => boolean; read: (c: Chunk) => Promise<string | { text: string; language?: string }>; /** the model is downloaded */ ready: () => boolean; /** fetch it (once, in the background) */ fetch: () => void }
 }
 
 /** a chunk takes well under its own length to transcribe: 4 times that (at least 30 s) means the server hung */
@@ -242,13 +246,17 @@ export function createTranscriber(o: Opts): Transcribe {
   return async (c, opt) => {
     const heard: { language?: string } = {}
     const lines = await read(c, opt, heard)
-    if (opt?.partial || failed >= 3 || !readsHindi(heard.language) || !lines.length) return lines
+    const always = !!hindi.always?.()
+    if (opt?.partial || failed >= 3 || !(always || readsHindi(heard.language)) || !lines.length) return lines
     // heard in Hindi before the model is here: whisper's reading for now, and the model is fetched for the next meetings
     if (!hindi.ready()) { hindi.fetch(); return lines }
     try {
-      const text = (await hindi.read(c)).replace(/\s+/g, ' ').trim()
+      const got = await hindi.read(c)
+      const text = (typeof got === 'string' ? got : got.text).replace(/\s+/g, ' ').trim()
       failed = 0
       if (!text || isGarbled(text)) return lines
+      // mixed speech: a chunk the Hindi model itself heard as another language stays as it was first read
+      if (always && !readsHindi(heard.language) && typeof got !== 'string' && !readsHindi(got.language) && !/[\u0900-\u097F]/.test(text)) return lines
       const start = lines[0].startMs, end = lines.at(-1)!.endMs
       return [{ track: c.track, startMs: start, endMs: Math.max(end, start + 500), text }]
     } catch (e) {

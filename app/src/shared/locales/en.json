@@ -316,5 +316,9 @@
   "{count} slides captured": {
     "one": "{count} slide captured",
     "other": "{count} slides captured"
-  }
+  },
+  "We mix Hindi and English": "We mix Hindi and English",
+  "For meetings where Hindi and English are mixed in one sentence. Every line is also read by the Hindi model, which takes a little longer; its download is about 1 GB.": "For meetings where Hindi and English are mixed in one sentence. Every line is also read by the Hindi model, which takes a little longer; its download is about 1 GB.",
+  "Spreix Local can’t see your screen yet. Allow Screen Recording for it in System Settings, then quit and open it again.": "Spreix Local can’t see your screen yet. Allow Screen Recording for it in System Settings, then quit and open it again.",
+  "Open System Settings": "Open System Settings"
 }

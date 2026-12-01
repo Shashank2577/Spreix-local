@@ -271,6 +271,7 @@ const api: SpreixApi = {
     get: () => ipcRenderer.invoke('screen-capture:get'),
     set: (patch) => ipcRenderer.invoke('screen-capture:set', patch),
     slides: (id) => ipcRenderer.invoke('screen-capture:slides', id),
+    openSettings: () => ipcRenderer.invoke('screen-capture:open-settings'),
     onSlides: (fn) => { const f = (_e: unknown, s: string) => fn(s); ipcRenderer.on('screen-capture:slides', f); return () => { ipcRenderer.off('screen-capture:slides', f) } },
   },
   voice: {
@@ -312,6 +313,7 @@ const api: SpreixApi = {
     setSummaryLanguage: (id) => ipcRenderer.invoke('settings:summary-language', id),
     onLanguage: (cb) => { const f = (_e: unknown, locale: string) => cb(locale); ipcRenderer.on('settings:language', f); return () => { ipcRenderer.off('settings:language', f) } },
     setSpoken: (v) => ipcRenderer.invoke('settings:spoken', v),
+    setHinglish: (on) => ipcRenderer.invoke('settings:hinglish', on),
   },
   search: { query: (q, folder, people) => ipcRenderer.invoke('search:query', q, folder, people), people: () => ipcRenderer.invoke('search:people') },
   folders: {

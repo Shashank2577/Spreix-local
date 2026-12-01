@@ -256,6 +256,8 @@ export function hookTranscription(p: {
   parakeetOff?: () => string | null
   /** Multi-language: the language tracks are taken to be in until heard otherwise (whisper's name; the computer's own) */
   assume?: () => string | undefined
+  /** Settings: Hindi and English mixed in one sentence */
+  hinglish?: () => boolean
   /** Qwen3-ASR for Hindi (asr/qwen.ts), where its program is in the app */
   hindi?: () => QwenAsr | undefined
   /** a track was heard in a language Parakeet doesn't cover: a bigger whisper may be fetched for the next meetings */
@@ -403,7 +405,7 @@ export function hookTranscription(p: {
           onUncovered: (language: string) => { try { p.uncovered?.(language) } catch (e) { console.error('noting a language Parakeet does not cover failed', e) } },
         }
         const q = p.hindi?.()
-        const hindi = q && { ready: q.ready, fetch: () => void q.download(), read: (c: Chunk) => q.read(c.samples, options?.signal) }
+        const hindi = q && { ready: q.ready, fetch: () => void q.download(), always: () => !!p.hinglish?.(), read: (c: Chunk) => q.read(c.samples, options?.signal) }
         transcribe = createTranscriber({ ...(parakeet ? { parakeet } : {}), ...(hindi ? { hindi } : {}), url: () => srv.url(), recover: (reason, used) => recoverer(srv, { slow: tooSlow, gaveUp })(reason, used),
           // a saved recording has no hurry: on the processor a request may take 10 times its audio
           timeoutMs: (n) => (later && srv.cpuOnly ? Math.max(srv.timeoutMs(n), Math.round((n / 16) * 10)) : srv.timeoutMs(n)),

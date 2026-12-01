@@ -62,3 +62,16 @@ describe('a track taken to be in the computer\'s language', () => {
     expect(whisper).toHaveBeenCalled()
   })
 })
+
+describe('Hindi and English mixed in one sentence (Settings)', () => {
+  const whisper = () => vi.fn(async () => new Response(JSON.stringify({ detected_language: 'english', detected_language_probability: 0.95, segments: [{ start: 0, end: 2, text: ' actually screen recording kar rahv' }] })))
+  const chunk = { track: 'me' as const, startMs: 0, samples: new Float32Array(32000) }
+  it('keeps the Hindi model\'s reading where it wrote Hindi, though the first reading called it English', async () => {
+    const t = createTranscriber({ url: async () => 'http://x', fetchFn: whisper() as unknown as typeof fetch, hindi: { always: () => true, read: async () => ({ text: 'actually screen recording कर रहा हूँ' }), ready: () => true, fetch: () => {} } })
+    expect((await t(chunk)).map((l) => l.text)).toEqual(['actually screen recording कर रहा हूँ'])
+  })
+  it('keeps the first reading of a line the Hindi model also read as English', async () => {
+    const t = createTranscriber({ url: async () => 'http://x', fetchFn: whisper() as unknown as typeof fetch, hindi: { always: () => true, read: async () => ({ text: 'Actually we are recording the screen.' }), ready: () => true, fetch: () => {} } })
+    expect((await t(chunk)).map((l) => l.text)).toEqual(['actually screen recording kar rahv'])
+  })
+})
