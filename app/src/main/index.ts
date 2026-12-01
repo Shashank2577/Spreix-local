@@ -27,7 +27,7 @@ import { basename, dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isFake, modelsFolder, userDataDir } from './paths'
 import { createQwenAsr, readsHindi } from './asr/qwen'
-import { createHinglishModel } from './asr/hinglish'
+import { createHinglishModel, hinglishModels } from './asr/hinglish'
 import { logToFile } from './log'
 import { includesRecordingCredit, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, hinglishSetting, stopsWhenCallEnds, updateSettings, visibilityOf, summaryLanguageSetting } from './settings'
 import { CALL_GONE_MS, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
@@ -734,7 +734,7 @@ app.whenReady().then(() => {
   const asrNow = () => { const i = setup.installed(); return i && asrFor(i, spokenSetting(loadSettings(settingsFile))) }
   // Hindi and Hinglish: Qwen3-ASR through spreix-asr (llama.cpp's server), next to parakeet-server in the app
   const asrBin = join(dirname(parakeetServerPath()), process.platform === 'win32' ? 'spreix-asr.exe' : 'spreix-asr')
-  const hinglishModel = createHinglishModel({ dir: modelsFolder() })
+  const hinglishModel = createHinglishModel({ dir: modelsFolder(), models: hinglishModels({ platform: process.platform, arch: process.arch, memoryGb: os.totalmem() / 2 ** 30 }) })
   hinglishNow = () => hinglishModel
   if (hinglishSetting(loadSettings(settingsFile), systemLocales())) void hinglishModel.download()
   const hindiAsr = existsSync(asrBin) ? createQwenAsr({ binary: asrBin, dir: modelsFolder() }) : undefined

@@ -42,11 +42,25 @@ export function createSlideReader(d: { dir: string }) {
   return { read, stop }
 }
 
-/** the lines worth keeping: words in them (at least two letters), runs of spaces closed up, no repeats */
+/**
+ * a line that is words, not a toolbar or a row of icons read as letters (": 1800 ७ (६0९ 8 x © OQ s W"): it has a word
+ * of three letters or more, and at least 4 in 10 of its pieces are words (two letters or more, in one script)
+ */
+function reads(line: string): boolean {
+  const pieces = line.split(' ').filter(Boolean)
+  const word = (p: string, n: number) => {
+    const letters = p.match(/[\p{L}\p{M}]/gu)?.length ?? 0
+    const latin = /\p{Script=Latin}/u.test(p), deva = /\p{Script=Devanagari}/u.test(p)
+    return letters >= n && !(latin && deva) && letters >= p.length / 2
+  }
+  return pieces.some((p) => word(p, 3)) && pieces.filter((p) => word(p, 2) || /^\p{N}[\p{N}.,:%/-]*$/u.test(p)).length >= pieces.length * 0.4
+}
+
+/** the lines worth keeping: words in them, runs of spaces closed up, bullets and stray edge marks off, no repeats */
 export function slideLines(text: string): string {
   const seen = new Set<string>()
-  // bullets read as a stray mark ("»", "•", "*", "०") at the start of a line
-  return text.split('\n').map((l) => l.replace(/\s+/g, ' ').trim().replace(/^[»«•*·○●■□▪–—\-०©®]\s+/u, ''))
-    .filter((l) => (l.match(/[\p{L}\p{M}]/gu)?.length ?? 0) >= 2 && !seen.has(l) && (seen.add(l), true))
+  // bullets read as a stray mark ("»", "•", "*", "+", "०") at the start of a line; a window edge as " [J" or " |" at its end
+  return text.split('\n').map((l) => l.replace(/\s+/g, ' ').trim().replace(/^[»«•*+·○●■□▪–—\-०©®]\s+/u, '').replace(/\s[[\]|{}][^\s]{0,1}$/u, ''))
+    .filter((l) => reads(l) && !seen.has(l) && (seen.add(l), true))
     .join('\n')
 }

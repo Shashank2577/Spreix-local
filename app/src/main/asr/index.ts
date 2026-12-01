@@ -411,7 +411,7 @@ export function hookTranscription(p: {
         const hm = p.hinglishModel?.()
         const hgSrv = hm && p.hinglish?.() && hm.ready() ? serverFor(hm.path, pidBeside('whisper-server-hinglish.pid'), p.server, { slot: 'hinglish', keepCpu: process.platform !== 'darwin' }) : undefined
         if (hgSrv) { hgSrv.resetBudget(); hgSrv.url().catch((e) => console.error('whisper-server (Hinglish) did not start', e)) }
-        else if (hm && p.hinglish?.()) void hm.download()
+        if (hm && p.hinglish?.()) void hm.download()
         const hinglish = hm && hgSrv ? { on: () => !!p.hinglish?.(), ready: hm.ready, fetch: () => void hm.download(), target: beside(hgSrv, 'whisper-server (Hinglish)') } : undefined
         const q = p.hindi?.()
         const hindi = q && { ready: q.ready, fetch: () => void q.download(), always: () => false, read: (c: Chunk) => q.read(c.samples, options?.signal) }

@@ -94,3 +94,17 @@ describe('Hinglish mode: which reading of a chunk is kept', () => {
     expect((await t({ track: 'me', startMs: 0, samples: new Float32Array(32000) })).map((l) => l.text)).toEqual(['actually screen recording kar raha hoon, theek hai na'])
   })
 })
+
+import { hinglishModels, HINGLISH, HINGLISH_APEX, HINGLISH_PRIME } from '../src/main/asr/hinglish'
+describe('what a real Mac showed', () => {
+  it('a slide keeps its lines and loses the browser toolbar read as letters, "+" bullets and a window edge', () => {
+    expect(slideLines('Release plan: December\n+ Backend API ready by Friday\n+ Budget: 40 lakh rupees this quarter\n+ Launch checklist review on Monday [J\nडिज़ाइन रिव्यू कल तक साझा होगा\n: 1800 ७ (६0९ 8 x © OQ s W\nRevenue 40% up\n» Next steps'))
+      .toBe('Release plan: December\nBackend API ready by Friday\nBudget: 40 lakh rupees this quarter\nLaunch checklist review on Monday\nडिज़ाइन रिव्यू कल तक साझा होगा\nRevenue 40% up\nNext steps')
+  })
+  it('the bigger Hinglish models are for Apple-silicon Macs with the memory', () => {
+    expect(hinglishModels({ platform: 'darwin', arch: 'arm64', memoryGb: 32 })).toEqual([HINGLISH_PRIME, HINGLISH])
+    expect(hinglishModels({ platform: 'darwin', arch: 'arm64', memoryGb: 16 })).toEqual([HINGLISH_APEX, HINGLISH])
+    expect(hinglishModels({ platform: 'darwin', arch: 'arm64', memoryGb: 8 })).toEqual([HINGLISH])
+    expect(hinglishModels({ platform: 'win32', arch: 'x64', memoryGb: 64 })).toEqual([HINGLISH])
+  })
+})
