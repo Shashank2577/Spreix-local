@@ -1,0 +1,148 @@
+{
+  "meeting": {
+    "id": "a7b4118f-1636-44b3-adb4-4d4ad6d491a7",
+    "title": "Q3 pricing with Northwind",
+    "date": "2026-11-30 (started 03:29:46Z, ended 03:31:05Z)",
+    "source": "Spreix Local recording; call app not captured (app: null); no attendees or calendar event linked; screen capture on (5 slides)",
+    "duration_min": 1
+  },
+  "kind": "customer-call",
+  "kind_reason": "Pricing proposal walked through with an external company (Northwind): price, discount, launch date, contract draft, security questionnaire and a product requirement (00:10-01:03). The title slide reads 'Northwind x Acme - weekly call' (slide 2).",
+  "people": [
+    {
+      "name": "Alex Rivera",
+      "side": "ours",
+      "role": "Presents the pricing slides, owns the contract draft and the SSO check with engineering (00:16, 00:40, 01:03). Role title not stated. Company is presumably Acme, from slide 2 only. Spreix Local's summary refers to Alex as 'You', so Alex is the person recording."
+    },
+    {
+      "name": "Them",
+      "side": "theirs",
+      "role": "Unnamed Northwind contact; accepts the pricing (00:33), will have 'our legal team' review the security questionnaire (00:45), speaks for 'our IT team' on SSO (00:58). Name and title never said. May be more than one person; the transcript does not distinguish."
+    }
+  ],
+  "what_changed": [
+    "Northwind accepted the pricing verbally: $12 per seat per month on the team plan, 10% off for enterprise above 200 seats (00:19-00:33, slide 3).",
+    "Northwind made single sign-on a must-have for the first release; whether it will be in release 1 is unconfirmed until Alex hears from engineering by Wednesday (00:54-01:03, slide 5).",
+    "Next steps fixed on both sides: Alex sends the contract draft by Friday, Dec 4 (00:40, slide 4); Northwind's legal team reviews the security questionnaire next week (00:45, slide 4)."
+  ],
+  "decisions": [
+    {
+      "text": "Pricing accepted by Northwind: team plan $12 per seat per month; 10% discount for enterprise customers with more than 200 seats. Verbal acceptance only ('That works for us'); no contract yet.",
+      "by": "Them (Northwind), on Alex Rivera's proposal",
+      "at": "00:33",
+      "slide": 3
+    },
+    {
+      "text": "Single sign-on is a required item for the first release from Northwind's side ('a must for our IT team'). This is a customer requirement, not yet a commitment from our side.",
+      "by": "Them (Northwind)",
+      "at": "00:58",
+      "slide": 5
+    }
+  ],
+  "commitments": [
+    {
+      "owner": "Alex Rivera",
+      "task": "Send the contract draft",
+      "to": "Them (Northwind)",
+      "due": "Friday (said, 00:40); slide 4 gives the date as Friday, Dec 4 (2026-12-04)",
+      "at": "00:40"
+    },
+    {
+      "owner": "Alex Rivera",
+      "task": "Check with engineering whether single sign-on can be in the first release, and confirm to Northwind",
+      "to": "Them (Northwind)",
+      "due": "Wednesday (said, 01:03; slide 5 also says Wednesday). No calendar date was said or shown; the first Wednesday after the meeting is 2026-12-02 (inferred).",
+      "at": "01:03"
+    },
+    {
+      "owner": "Them (Northwind)",
+      "task": "Get Northwind's legal team to review the security questionnaire",
+      "to": "Alex Rivera",
+      "due": "next week (said, 00:45; slide 4 says 'next week'). No calendar date given.",
+      "at": "00:45"
+    }
+  ],
+  "open_questions": [
+    {
+      "question": "Can single sign-on ship in release 1? Northwind says it is a must; our side has not confirmed. Slide 5 specifies SAML; SAML was not said aloud.",
+      "asked_by": "Alex Rivera",
+      "who_should_answer": "Engineering (ours), via Alex Rivera, by Wednesday",
+      "at": "00:54"
+    },
+    {
+      "question": "Data residency: EU region. Listed on the 'Open questions' slide but never discussed; nobody owns it and no answer was given.",
+      "asked_by": "On slide only (Alex Rivera's deck)",
+      "who_should_answer": "Not assigned",
+      "at": "slide 5 (00:57)"
+    },
+    {
+      "question": "Billing terms 'Annual billing, cancel any time' were on the pricing slide but never said aloud; it is unclear whether Northwind's 'That works for us' covers them.",
+      "asked_by": "On slide only (Alex Rivera's deck)",
+      "who_should_answer": "Alex Rivera to confirm with Northwind",
+      "at": "slide 3 (00:23)"
+    },
+    {
+      "question": "Does the January 15 launch date hold if single sign-on must be in release 1? The link was not discussed; the launch date was stated before the SSO requirement came up.",
+      "asked_by": "Not asked in the meeting (gap noted by analyst)",
+      "who_should_answer": "Alex Rivera and engineering",
+      "at": "00:37 and 00:58"
+    }
+  ],
+  "disagreements": [],
+  "objections": [
+    {
+      "topic": "Single sign-on",
+      "detail": "The only pushback or condition from Northwind: SSO is a must for their IT team in the first release. No objection to price, discount or launch date.",
+      "status": "Unresolved; pending engineering confirmation by Wednesday",
+      "at": "00:58"
+    }
+  ],
+  "facts": [
+    { "what": "Team plan price", "value": "$12 per seat per month", "from": "said", "at": "00:19", "slide": 3 },
+    { "what": "Enterprise discount", "value": "10% off above 200 seats", "from": "said", "at": "00:26", "slide": 3 },
+    { "what": "Billing terms", "value": "Annual billing, cancel any time", "from": "slide", "at": "00:23", "slide": 3 },
+    { "what": "Launch date", "value": "January 15 (said); January 15, 2027 (slide)", "from": "said", "at": "00:37", "slide": 4 },
+    { "what": "Contract draft due", "value": "Friday (said); Friday, Dec 4 (slide)", "from": "said", "at": "00:40", "slide": 4 },
+    { "what": "Security questionnaire review by Northwind legal", "value": "next week", "from": "said", "at": "00:45", "slide": 4 },
+    { "what": "Single sign-on requirement", "value": "Must-have for Northwind's IT team in the first release; slide specifies SAML", "from": "said", "at": "00:58", "slide": 5 },
+    { "what": "Engineering confirmation on SSO", "value": "by Wednesday", "from": "said", "at": "01:03", "slide": 5 },
+    { "what": "Data residency", "value": "EU region (listed as an open question, not discussed)", "from": "slide", "at": "00:57", "slide": 5 },
+    { "what": "Meeting framing", "value": "'Northwind x Acme - weekly call'", "from": "slide", "at": "00:13", "slide": 2 }
+  ],
+  "slides": [
+    { "number": 1, "at": "00:07", "shows": "Not a slide: the Spreix Local recording window itself ('LIVE - Q3 pricing with Northwind', 'Waiting for transcription...'). No meeting content." },
+    { "number": 2, "at": "00:13", "shows": "Title slide in a browser tab: 'Northwind x Acme - weekly call'. The Spreix overlay at right is recorder UI, not content." },
+    { "number": 3, "at": "00:23", "shows": "'Q3 Pricing Proposal', three bullets: Team plan $12 per seat / month; Enterprise 10% off above 200 seats; Annual billing, cancel any time. Text only, no chart or table." },
+    { "number": 4, "at": "00:43", "shows": "'Timeline', three bullets: Contract draft Friday, Dec 4; Security questionnaire next week; Launch January 15, 2027. Text only." },
+    { "number": 5, "at": "00:57", "shows": "'Open questions', three bullets: Single sign-on (SAML) in release 1?; Engineering to confirm by Wednesday; Data residency: EU region. Text only." }
+  ],
+  "said_vs_shown": [
+    "No conflicting numbers or dates between speech and slides. The slides add detail that was never said aloud:",
+    "Launch: said 'January 15th' with no year (00:37); slide 4 says January 15, 2027.",
+    "Contract draft: said 'by Friday' (00:40); slide 4 says Friday, Dec 4.",
+    "SSO: said 'single sign on' (00:54, 00:58); slide 5 specifies SAML.",
+    "Slide 3 'Annual billing, cancel any time' and slide 5 'Data residency: EU region' were shown but never spoken about.",
+    "The proposal is titled 'Q3 Pricing' (00:10, slide 3) although the meeting is on 2026-11-30 and the launch is January 2027; nobody explained which Q3 is meant (possibly a fiscal quarter).",
+    "Spreix Local's own summary has two errors to avoid copying: it says 'Confirm single sign on capability to engineering', but the commitment is to check with engineering and confirm to Northwind (01:03); and it marks the security questionnaire as 'scheduled', whereas Northwind only said they will get legal to review it next week (00:45)."
+  ],
+  "unclear": [
+    "00:24 'Write$12 per seat' - almost certainly 'Right, $12 per seat' (Alex confirming the price).",
+    "00:37 'January15th' - January 15th, run together by the transcriber.",
+    "00:19 The line 'Great, so the team plan would be $12 per seat per month' is attributed to Them, although Alex is the one presenting the pricing slide. Either the customer read the price off the slide or the speaker label is wrong. The price itself is not in doubt (slide 3, and Alex confirms at 00:24).",
+    "The Northwind speaker is only 'Them': no name, title or head count captured (whole call). The follow-up email needs the recipient's name from the person.",
+    "'Acme' as our company appears only on slide 2 (00:13); it was never said aloud.",
+    "Slide OCR was garbled in places (slide 1 '03 pricing', '00:97'; slide 2 'weekly cal'); the values above are read from the images."
+  ],
+  "person_notes": "The person's own notes (myNotes) are empty for this meeting, so nothing overrides the transcript.",
+  "later_meetings_check": {
+    "checked": [
+      { "id": "b03cc488-22eb-4bf0-90be-63d6319ce3dc", "title": "Northwind follow-up", "start": "2026-11-30T04:03:40Z" },
+      { "id": "d3087272-b66f-4061-bb52-dd7f191b1630", "title": "Northwind check-in", "start": "2026-11-30T04:07:18Z" }
+    ],
+    "how": "Read get_meeting (summary, notes) and get_transcript for both. Their slides were not opened. Not merged into this brief.",
+    "contradictions": [],
+    "finding": "No contradiction. Both later transcripts are word-for-word the same conversation as this meeting (same 17 lines, including the same 'Write$12' and 'January15th' glitches), with timestamps shifted by about 4 seconds.",
+    "added_by_fact_checker": "More repeats exist without 'Northwind' in the title: 391d584d 'Q3 Pricing Proposal with Them' (2026-11-30 00:24Z, earlier than this call), 127f7e73 (2026-11-30 18:18Z), 645695e1 (2026-12-01 15:48Z); possibly 9fdd938a, 5891f73e, 7b1b25f4, 49d657bb. Also: the launch date was stated as a plan and never acknowledged by Northwind (00:37); slide 5 names Engineering as confirming the SSO answer while Alex said 'I'll check with engineering and confirm' (01:03); no next meeting was set (01:08).",
+    "caution": "All three are about 1.2-1.3 minutes long and were recorded within 40 minutes of each other, so they look like repeat recordings of one call rather than three separate meetings. A commitments ledger should count these commitments once, not three times. Neither later meeting reports any progress on the contract draft or the SSO answer."
+  }
+}

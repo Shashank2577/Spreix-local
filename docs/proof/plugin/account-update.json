@@ -1,0 +1,74 @@
+{
+  "meeting": {
+    "id": "a7b4118f-1636-44b3-adb4-4d4ad6d491a7",
+    "title": "Q3 pricing with Northwind",
+    "date": "2026-11-30"
+  },
+  "account": { "name": "Northwind", "evidence": "slide 2" },
+  "our_side": [
+    { "name": "Alex Rivera", "role": "not stated; presents the pricing, owns the contract draft and the SSO check", "evidence": "00:16, 00:40, 01:03" }
+  ],
+  "their_people": [
+    {
+      "name": null,
+      "role": null,
+      "stance": null,
+      "note": "One unnamed contact ('Them'). Name, title, stance and head count were not captured. Speaks for 'our legal team' and 'our IT team'.",
+      "evidence": "00:45, 00:58"
+    }
+  ],
+  "stage": {
+    "value": "Pricing accepted verbally; contract draft pending; security questionnaire awaiting review by their legal team",
+    "stated_in_meeting": false,
+    "evidence": "00:33, 00:40, 00:45"
+  },
+  "amounts_and_terms": [
+    { "what": "Team plan price", "value": "$12 per seat per month", "source": "said and shown", "evidence": "00:19, 00:24, slide 3" },
+    { "what": "Enterprise discount", "value": "10% for more than 200 seats", "source": "said and shown", "evidence": "00:26, slide 3" },
+    { "what": "Billing terms", "value": "Annual billing, cancel any time", "source": "shown, not said", "evidence": "slide 3" },
+    { "what": "Seat count / deal value", "value": null, "source": "not stated", "evidence": null }
+  ],
+  "timeline": [
+    { "what": "Engineering answer on single sign-on in release 1, confirmed to Northwind", "owner": "Alex Rivera", "due_said": "Wednesday", "due_date": "2026-12-02", "due_date_source": "inferred (first Wednesday after the call); no calendar date said or shown", "evidence": "01:03, slide 5" },
+    { "what": "Contract draft sent to Northwind", "owner": "Alex Rivera", "due_said": "Friday", "due_date": "2026-12-04", "due_date_source": "shown, not said (slide 4: 'Friday, Dec 4')", "evidence": "00:40, slide 4" },
+    { "what": "Security questionnaire reviewed by Northwind's legal team", "owner": "Northwind contact (unnamed)", "due_said": "next week", "due_date": null, "due_date_source": "no calendar date said or shown", "evidence": "00:45, slide 4" },
+    { "what": "Planned launch (stated as a plan; Northwind did not respond to the date)", "owner": null, "due_said": "January 15", "due_date": "2027-01-15", "due_date_source": "day said; year shown, not said (slide 4)", "evidence": "00:37, slide 4" }
+  ],
+  "competitors_named": [],
+  "must_haves": [
+    { "what": "Single sign-on in the first release", "quote": "Yes, single sign on is a must for our IT team.", "detail_shown_not_said": "SAML (slide 5)", "our_answer": "not answered; pending engineering, due Wednesday", "evidence": "00:58, 01:03, slide 5" }
+  ],
+  "objections_and_risks": [
+    { "item": "Single sign-on required in release 1", "answered": false, "status": "Alex Rivera to check with engineering and confirm by Wednesday", "evidence": "00:54-01:03, slide 5" },
+    { "item": "Launch date vs single sign-on in release 1", "answered": false, "status": "Not raised in the call; launch date was given before the requirement came up", "evidence": "00:37, 00:58" },
+    { "item": "EU data residency", "answered": false, "status": "Shown, not said; not discussed; no owner", "evidence": "slide 5" },
+    { "item": "Billing terms (annual billing, cancel any time)", "answered": false, "status": "Shown, not said; unclear whether the verbal acceptance covers them", "evidence": "slide 3, 00:33" },
+    { "item": "Acceptance is verbal only", "answered": false, "status": "No contract yet; draft due Friday", "evidence": "00:33, 00:40" },
+    { "item": "Security questionnaire", "answered": false, "status": "Review by Northwind's legal team still to come; no outcome, no calendar date, no owner named on our side", "evidence": "00:45, slide 4" }
+  ],
+  "promises_ours": [
+    { "owner": "Alex Rivera", "promise": "Send the contract draft", "to": "Northwind", "due": "Friday (said); Dec 4 (shown, not said)", "evidence": "00:40, slide 4" },
+    { "owner": "Alex Rivera", "promise": "Check with engineering whether single sign-on can be in the first release, and confirm to Northwind", "to": "Northwind (inferred from context; Alex said only 'confirm', and slide 5 says 'Engineering to confirm')", "due": "Wednesday (said and shown); 2026-12-02 inferred", "evidence": "01:03, slide 5" }
+  ],
+  "promises_theirs": [
+    { "owner": "Northwind contact (unnamed)", "promise": "Get Northwind's legal team to review the security questionnaire", "to": "Alex Rivera", "due": "next week (said and shown); no calendar date", "evidence": "00:45, slide 4" }
+  ],
+  "next_step": {
+    "what": "Confirm to Northwind whether single sign-on can be in the first release",
+    "owner": "Alex Rivera",
+    "due": "Wednesday (2026-12-02 inferred)",
+    "evidence": "01:03, slide 5",
+    "order_source": "derived from the due dates, not stated in the meeting",
+    "next_meeting": "none set (01:08)",
+    "then": "Send the contract draft by Friday (Dec 4 shown, not said) (00:40, slide 4)"
+  },
+  "earlier_meetings": {
+    "found": 0,
+    "note": "No earlier distinct Northwind meeting in Spreix Local (one earlier recording, 391d584d at 2026-11-30 00:24Z, is a repeat of this same conversation); nothing to compare against and no older promise open."
+  },
+  "duplicates": {
+    "meeting_ids": ["391d584d-06b7-4bad-a4ae-c90cde3ceaf5", "b03cc488-22eb-4bf0-90be-63d6319ce3dc", "d3087272-b66f-4061-bb52-dd7f191b1630", "127f7e73", "645695e1"],
+    "possible_more": ["9fdd938a (first two lines only)", "5891f73e", "7b1b25f4", "49d657bb (untitled, 2026-12-01, not read)"],
+    "note": "At least five other recordings carry the same conversation (one earlier, four later) and appear to be repeats of this call. No contradiction, no progress reported. Count the promises once."
+  }
+}
