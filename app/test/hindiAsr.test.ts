@@ -75,3 +75,22 @@ describe('Hindi and English mixed in one sentence (Settings)', () => {
     expect((await t(chunk)).map((l) => l.text)).toEqual(['actually screen recording kar rahv'])
   })
 })
+
+import { prefersHinglish } from '../src/main/asr/hinglish'
+describe('Hinglish mode: which reading of a chunk is kept', () => {
+  it('keeps the first reading of plain English', () => {
+    expect(prefersHinglish("Hi Alex, thanks for making time today. Shall we go through the Q3 pricing proposal?", 'High Alex, thanks for making time today. Shall we go through the q 3 pricing proposal.')).toBe(false)
+  })
+  it('takes the Hinglish reading where Hindi was spoken', () => {
+    expect(prefersHinglish('But uh, yeah, actually screen recording kar rahv. Yeah yeah. The screen recording nah', 'but yeah actually screen recording kar raha hoon, haan haan, screen recording nahi ho rahi')).toBe(true)
+    expect(prefersHinglish('आर्म्ड वार्सस ने कहा मैंने अपनी बहन को खो दिया', 'aarm varsha ne kaha mainne apni bahan ko kho diya')).toBe(true)
+    expect(prefersHinglish('anything', '')).toBe(false)
+  })
+  it('reads a chunk again with the Hinglish model and uses its lines', async () => {
+    const first = vi.fn(async () => new Response(JSON.stringify({ detected_language: 'english', detected_language_probability: 0.9, segments: [{ start: 0, end: 2, text: ' actually screen recording kar rahv' }] })))
+    const mixed = vi.fn(async () => new Response(JSON.stringify({ segments: [{ start: 0, end: 2, text: ' actually screen recording kar raha hoon, theek hai na' }] })))
+    const t = createTranscriber({ url: async () => 'http://w', fetchFn: ((u: string) => (String(u).startsWith('http://h') ? mixed() : first())) as unknown as typeof fetch,
+      hinglish: { on: () => true, ready: () => true, fetch: () => {}, target: { url: async () => 'http://h' } } })
+    expect((await t({ track: 'me', startMs: 0, samples: new Float32Array(32000) })).map((l) => l.text)).toEqual(['actually screen recording kar raha hoon, theek hai na'])
+  })
+})

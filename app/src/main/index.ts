@@ -27,10 +27,11 @@ import { basename, dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isFake, modelsFolder, userDataDir } from './paths'
 import { createQwenAsr, readsHindi } from './asr/qwen'
+import { createHinglishModel } from './asr/hinglish'
 import { logToFile } from './log'
-import { includesRecordingCredit, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, visibilityOf, summaryLanguageSetting } from './settings'
+import { includesRecordingCredit, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, hinglishSetting, stopsWhenCallEnds, updateSettings, visibilityOf, summaryLanguageSetting } from './settings'
 import { CALL_GONE_MS, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
-import { systemLocale } from './locale'
+import { systemLocale, systemLocales } from './locale'
 import { language as uiLanguage, onLanguage, setLanguage, t } from '../shared/i18n'
 import bundledCatalog from '../../../catalog/catalog.json'
 import licenses from '../../../catalog/licenses.json'
@@ -170,7 +171,7 @@ function openExternally(url: string) {
 let updateWidgetVisibility = () => {}
 let recordingPillChanged = (_on: boolean) => {}
 let sendWidgetTranscript = (_channel: string, _value: unknown) => {}
-let hindiAsrNow: (() => import('./asr/qwen').QwenAsr | undefined) | undefined
+let hinglishNow: (() => import('./asr/hinglish').HinglishModel) | undefined
 /** the web screens (ui/, built into out/ui) instead of the desktop ones: SPREIX_UI=web, for trying them only */
 const WEB_UI = process.env.SPREIX_UI === 'web'
 const mainPage = () => WEB_UI ? join(__dirname, '../ui/index.html') : join(__dirname, '../renderer/index.html')
@@ -685,7 +686,7 @@ app.whenReady().then(() => {
     slowStartMs: isFake() ? Number(process.env.SPREIX_FAKE_BOOT_MS ?? 0) : 0,
     onSpoken: () => { spokenChanged(); if (wantsWhisper()) setup.wantWhisper() },
     // mixed Hindi and English: its model is fetched now, not at the first Hindi heard
-    onHinglish: (on) => { if (on) void hindiAsrNow?.()?.download() },
+    onHinglish: (on) => { if (on) void hinglishNow?.()?.download() },
   })
   // Music and Spotify pause while a meeting records, and play again after
   const media = createMedia({ helper: runHelper })
@@ -733,7 +734,9 @@ app.whenReady().then(() => {
   const asrNow = () => { const i = setup.installed(); return i && asrFor(i, spokenSetting(loadSettings(settingsFile))) }
   // Hindi and Hinglish: Qwen3-ASR through spreix-asr (llama.cpp's server), next to parakeet-server in the app
   const asrBin = join(dirname(parakeetServerPath()), process.platform === 'win32' ? 'spreix-asr.exe' : 'spreix-asr')
-  hindiAsrNow = () => hindiAsr
+  const hinglishModel = createHinglishModel({ dir: modelsFolder() })
+  hinglishNow = () => hinglishModel
+  if (hinglishSetting(loadSettings(settingsFile), systemLocales())) void hinglishModel.download()
   const hindiAsr = existsSync(asrBin) ? createQwenAsr({ binary: asrBin, dir: modelsFolder() }) : undefined
   if (!hindiAsr) console.info('ASR', 'spreix-asr is not in this build: whisper reads Hindi')
   app.on('will-quit', () => hindiAsr?.stop())
@@ -746,7 +749,8 @@ app.whenReady().then(() => {
     assume: () => { const code = localeOf(loadSettings(settingsFile), systemLocale()).split(/[-_]/)[0].toLowerCase(); return PARAKEET_LANGUAGES[code] },
     // Hindi: Qwen3-ASR, fetched the first time a meeting is heard in Hindi
     hindi: () => hindiAsr,
-    hinglish: () => loadSettings(settingsFile).hinglish === true,
+    hinglish: () => hinglishSetting(loadSettings(settingsFile), systemLocales()),
+    hinglishModel: () => hinglishModel,
     // parakeet-server failed in a meeting: whisper reads instead, and the bigger one is fetched where there is only the small one
     wantWhisper: () => setup.wantWhisper(),
     // read by the small whisper because the bigger one is still on its way: read again from the recording once it is in

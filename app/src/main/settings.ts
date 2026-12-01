@@ -88,6 +88,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
 
 /** "English only" unless Multi-language was picked */
 export const spokenSetting = (s: Settings): Spoken => spokenOf(s.spoken)
+/** Hinglish mode: as chosen in Settings; never chosen, on where the computer's region is India or Hindi is one of its languages (its locales, comma separated) */
+export const hinglishSetting = (s: Settings, systemLocales: string): boolean => s.hinglish ?? /(^|,)hi([-_,]|$)|[-_]IN(,|$)/i.test(systemLocales)
 
 export const summaryLanguageSetting = (s: Settings): string => isLocale(s.summaryLanguage) ? s.summaryLanguage : ''
 

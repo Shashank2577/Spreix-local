@@ -1,4 +1,5 @@
 import { readsHindi } from './qwen'
+import { prefersHinglish } from './hinglish'
 import type { Segment } from '../store'
 import type { Track } from '../capture'
 import type { Chunk } from './chunker'
@@ -124,6 +125,12 @@ type Opts = Target & {
    * read: the text said in a chunk; none (or it fails) and whisper's reading stays.
    */
   /**
+   * Hinglish (Settings: "We mix Hindi and English"): every finished chunk is also read by a whisper-server running the
+   * Hindi2Hinglish model, which writes Hindi in Roman letters. Its lines are kept wherever they differ much from the
+   * first reading (asr/hinglish.ts prefersHinglish); plain English keeps the first one.
+   */
+  hinglish?: { on: () => boolean; ready: () => boolean; fetch: () => void; target: Target }
+  /**
    * always: people mix Hindi and English in one sentence (Settings): every finished chunk is read by it too, and its
    * reading is kept wherever it heard Hindi; a chunk it heard as English keeps the first reading (with its word times).
    */
@@ -238,8 +245,34 @@ export function createParakeetReader(t: Target, o: { signal?: AbortSignal; fetch
  * again when it was detected.
  */
 export function createTranscriber(o: Opts): Transcribe {
-  const read = createReader(o)
-  if (!o.hindi) return read
+  const plain = createReader(o)
+  const hg = o.hinglish
+  let hgFailed = 0
+  /** Hinglish mode: the chunk in Roman-letter Hinglish, where that reading is the one to keep; null otherwise */
+  const asHinglish = async (c: Chunk, lines: Line[]): Promise<Line[] | null> => {
+    if (!hg || hgFailed >= 3) return null
+    if (!hg.ready()) { hg.fetch(); return null }
+    try {
+      const body = (await post(hg.target, c.samples, { response_format: 'verbose_json', language: 'hi', temperature: '0.0', no_timestamps: 'false', no_language_probabilities: 'true' }, { signal: o.signal, fetchFn: o.fetchFn, timed: false })) as Verbose
+      hgFailed = 0
+      const mixed = linesOf(c, body.segments ?? [], '')
+      const text = joinSaid(mixed.map((l) => l.text))
+      return text.trim() && !isGarbled(text) && prefersHinglish(joinSaid(lines.map((l) => l.text)), text) ? mixed : null
+    } catch (e) {
+      o.signal?.throwIfAborted()
+      hgFailed++
+      console.warn(`ASR ${c.track}: the Hinglish model failed (${e instanceof Error ? e.message : String(e)}): the first reading stays`)
+      return null
+    }
+  }
+  const read: typeof plain = async (c, opt, heard) => {
+    const lines = await plain(c, opt, heard)
+    if (opt?.partial || !hg?.on()) return lines
+    const mixed = await asHinglish(c, lines)
+    if (mixed) { if (heard) heard.language = 'hinglish'; return mixed }
+    return lines
+  }
+  if (!o.hindi) return (c, opt) => read(c, opt)
   const hindi = o.hindi
   // a finished chunk whisper heard in Hindi (or on a track locked on Hindi) is read again by Qwen3-ASR
   let failed = 0
@@ -247,6 +280,8 @@ export function createTranscriber(o: Opts): Transcribe {
     const heard: { language?: string } = {}
     const lines = await read(c, opt, heard)
     const always = !!hindi.always?.()
+    // Hinglish mode took the chunk (Roman letters), or is on and found plain English: the Devanagari model stays out of it
+    if (hg?.on() && hg.ready()) return lines
     if (opt?.partial || failed >= 3 || !(always || readsHindi(heard.language)) || !lines.length) return lines
     // heard in Hindi before the model is here: whisper's reading for now, and the model is fetched for the next meetings
     if (!hindi.ready()) { hindi.fetch(); return lines }

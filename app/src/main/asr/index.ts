@@ -16,6 +16,7 @@ import { createWhisperServer, parakeetServerPath, recoverer, vadModelPath, whisp
 import { clipStart, hearsClip } from './speedCheck'
 import { createTranscriber, type Line, type Target, type Transcribe } from './transcribe'
 import type { QwenAsr } from './qwen'
+import type { HinglishModel } from './hinglish'
 import { engineFor, parakeetCovers } from './parakeet'
 import { meetingWords, respell, whisperPrompt } from '../vocab'
 import type { TranscriptPartial } from '../../shared/types'
@@ -113,7 +114,7 @@ type SessionStore = Pick<Store, 'updateMeeting'> & Partial<Pick<Store, 'segments
  * The speech servers while meetings need them: whisper (the model for this computer), and with Parakeet in use
  * parakeet-server and, where the main whisper is a bigger model, a small whisper that hears which language a track is in.
  */
-type Slot = 'whisper' | 'parakeet' | 'lid'
+type Slot = 'whisper' | 'parakeet' | 'lid' | 'hinglish'
 /**
  * parakeet-server never answered in a meeting (it won't start here): the next meetings start on whisper instead of
  * finding that out again. Only until Spreix Local is started again, when it gets another try.
@@ -258,6 +259,8 @@ export function hookTranscription(p: {
   assume?: () => string | undefined
   /** Settings: Hindi and English mixed in one sentence */
   hinglish?: () => boolean
+  /** the Hindi2Hinglish whisper model (asr/hinglish.ts) */
+  hinglishModel?: () => HinglishModel | undefined
   /** Qwen3-ASR for Hindi (asr/qwen.ts), where its program is in the app */
   hindi?: () => QwenAsr | undefined
   /** a track was heard in a language Parakeet doesn't cover: a bigger whisper may be fetched for the next meetings */
@@ -404,9 +407,15 @@ export function hookTranscription(p: {
           },
           onUncovered: (language: string) => { try { p.uncovered?.(language) } catch (e) { console.error('noting a language Parakeet does not cover failed', e) } },
         }
+        // Hinglish mode: its own small whisper-server (the 60 MB Hindi2Hinglish model), on the processor
+        const hm = p.hinglishModel?.()
+        const hgSrv = hm && p.hinglish?.() && hm.ready() ? serverFor(hm.path, pidBeside('whisper-server-hinglish.pid'), p.server, { slot: 'hinglish', keepCpu: process.platform !== 'darwin' }) : undefined
+        if (hgSrv) { hgSrv.resetBudget(); hgSrv.url().catch((e) => console.error('whisper-server (Hinglish) did not start', e)) }
+        else if (hm && p.hinglish?.()) void hm.download()
+        const hinglish = hm && hgSrv ? { on: () => !!p.hinglish?.(), ready: hm.ready, fetch: () => void hm.download(), target: beside(hgSrv, 'whisper-server (Hinglish)') } : undefined
         const q = p.hindi?.()
-        const hindi = q && { ready: q.ready, fetch: () => void q.download(), always: () => !!p.hinglish?.(), read: (c: Chunk) => q.read(c.samples, options?.signal) }
-        transcribe = createTranscriber({ ...(parakeet ? { parakeet } : {}), ...(hindi ? { hindi } : {}), url: () => srv.url(), recover: (reason, used) => recoverer(srv, { slow: tooSlow, gaveUp })(reason, used),
+        const hindi = q && { ready: q.ready, fetch: () => void q.download(), always: () => false, read: (c: Chunk) => q.read(c.samples, options?.signal) }
+        transcribe = createTranscriber({ ...(parakeet ? { parakeet } : {}), ...(hindi ? { hindi } : {}), ...(hinglish ? { hinglish } : {}), url: () => srv.url(), recover: (reason, used) => recoverer(srv, { slow: tooSlow, gaveUp })(reason, used),
           // a saved recording has no hurry: on the processor a request may take 10 times its audio
           timeoutMs: (n) => (later && srv.cpuOnly ? Math.max(srv.timeoutMs(n), Math.round((n / 16) * 10)) : srv.timeoutMs(n)),
           onTimed: (n, ms, used) => { srv.timed(n, ms, used); tooSlow() },

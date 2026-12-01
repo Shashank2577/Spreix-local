@@ -38,10 +38,10 @@ export function SpokenSetting() {
     {spoken === 'multi' && <div className="settings-row" data-kind="hinglish">
       <span className="settings-permission-icon"><Languages size={17} aria-hidden="true" /></span>
       <div className="settings-row-copy">
-        <p className="settings-label">{t('We mix Hindi and English')}</p>
-        <p id="hinglish-description" className="settings-description">{t('For meetings where Hindi and English are mixed in one sentence. Every line is also read by the Hindi model, which takes a little longer; its download is about 1 GB.')}</p>
+        <p className="settings-label">{t('We mix Hindi and English (Hinglish)')}</p>
+        <p id="hinglish-description" className="settings-description">{t('For meetings where Hindi and English are mixed in one sentence. Hindi is written in Roman letters, the way people type it (“kal tak bhej dunga”), and English stays English. A 60 MB model downloads once.')}</p>
       </div>
-      <button data-testid="settings-hinglish" role="switch" aria-checked={mixed} aria-label={t('We mix Hindi and English')} aria-describedby="hinglish-description"
+      <button data-testid="settings-hinglish" role="switch" aria-checked={mixed} aria-label={t('We mix Hindi and English (Hinglish)')} aria-describedby="hinglish-description"
         onClick={() => { setMixed(!mixed); void window.spreix.settings.setHinglish(!mixed) }} className="settings-toggle"><span className="settings-toggle-knob" /></button>
     </div>}
     </LoadingContent>

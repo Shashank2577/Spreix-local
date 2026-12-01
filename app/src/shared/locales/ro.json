@@ -918,7 +918,7 @@
   "Capture slides from the screen": "Capture slides from the screen",
   "Recorded by hand": "Recorded by hand",
   "Threads": "Threads",
-  "We mix Hindi and English": "We mix Hindi and English",
-  "For meetings where Hindi and English are mixed in one sentence. Every line is also read by the Hindi model, which takes a little longer; its download is about 1 GB.": "For meetings where Hindi and English are mixed in one sentence. Every line is also read by the Hindi model, which takes a little longer; its download is about 1 GB.",
-  "Spreix Local can’t see your screen yet. Allow Screen Recording for it in System Settings, then quit and open it again.": "Spreix Local can’t see your screen yet. Allow Screen Recording for it in System Settings, then quit and open it again."
+  "Spreix Local can’t see your screen yet. Allow Screen Recording for it in System Settings, then quit and open it again.": "Spreix Local can’t see your screen yet. Allow Screen Recording for it in System Settings, then quit and open it again.",
+  "We mix Hindi and English (Hinglish)": "We mix Hindi and English (Hinglish)",
+  "For meetings where Hindi and English are mixed in one sentence. Hindi is written in Roman letters, the way people type it (“kal tak bhej dunga”), and English stays English. A 60 MB model downloads once.": "For meetings where Hindi and English are mixed in one sentence. Hindi is written in Roman letters, the way people type it (“kal tak bhej dunga”), and English stays English. A 60 MB model downloads once."
 }

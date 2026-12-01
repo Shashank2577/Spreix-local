@@ -887,7 +887,7 @@
   "Capture slides from the screen": "स्क्रीन से स्लाइड कैप्चर करें",
   "Recorded by hand": "हाथ से रिकॉर्ड किया गया",
   "Threads": "थ्रेड्स",
-  "We mix Hindi and English": "हम हिंदी और अंग्रेज़ी मिलाकर बोलते हैं",
-  "For meetings where Hindi and English are mixed in one sentence. Every line is also read by the Hindi model, which takes a little longer; its download is about 1 GB.": "उन मीटिंग के लिए जहाँ एक ही वाक्य में हिंदी और अंग्रेज़ी मिली होती है। हर पंक्ति हिंदी मॉडल से भी पढ़ी जाती है, जिसमें थोड़ा अधिक समय लगता है; इसका डाउनलोड लगभग 1 GB है।",
-  "Spreix Local can’t see your screen yet. Allow Screen Recording for it in System Settings, then quit and open it again.": "Spreix Local अभी आपकी स्क्रीन नहीं देख सकता। सिस्टम सेटिंग्स में इसके लिए स्क्रीन रिकॉर्डिंग की अनुमति दें, फिर इसे बंद करके दोबारा खोलें।"
+  "Spreix Local can’t see your screen yet. Allow Screen Recording for it in System Settings, then quit and open it again.": "Spreix Local अभी आपकी स्क्रीन नहीं देख सकता। सिस्टम सेटिंग्स में इसके लिए स्क्रीन रिकॉर्डिंग की अनुमति दें, फिर इसे बंद करके दोबारा खोलें।",
+  "We mix Hindi and English (Hinglish)": "हम हिंदी और अंग्रेज़ी मिलाकर बोलते हैं (हिंग्लिश)",
+  "For meetings where Hindi and English are mixed in one sentence. Hindi is written in Roman letters, the way people type it (“kal tak bhej dunga”), and English stays English. A 60 MB model downloads once.": "उन मीटिंग के लिए जहाँ एक ही वाक्य में हिंदी और अंग्रेज़ी मिली होती है। हिंदी रोमन अक्षरों में लिखी जाती है, जैसे लोग टाइप करते हैं (“kal tak bhej dunga”), और अंग्रेज़ी वैसी ही रहती है। 60 MB का मॉडल एक बार डाउनलोड होता है।"
 }
