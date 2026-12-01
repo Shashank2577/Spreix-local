@@ -8,7 +8,11 @@ import { loadSettings, updateSettings } from './settings'
 /** A designated requirement includes the bundle ID and signer, but no install path or build version. */
 export function notificationIdentity(output: string): string | null {
   const requirement = output.match(/^designated => .+$/m)?.[0].trim()
-  return requirement && /identifier "[^"]+"/.test(requirement) && /certificate |anchor |cdhash /.test(requirement) ? requirement : null
+  if (!requirement) return null
+  // a build without an Apple certificate is known only by its own hash ("designated => cdhash H\"…\""): that is its
+  // identity, and a new build asks again. Requiring an identifier there meant notifications could never be turned on.
+  if (/^designated => cdhash H"[0-9a-f]+"$/i.test(requirement)) return requirement
+  return /identifier "[^"]+"/.test(requirement) && /certificate |anchor |cdhash /.test(requirement) ? requirement : null
 }
 
 /** Remember a successful post for this signed app, never a migrated profile's unscoped flag. */

@@ -120,6 +120,9 @@ export async function hookUpdates(d: { file: string; available: boolean; recordi
     if (!Notification.isSupported() || d.quiet?.()) return
     new Notification({ title: t('Spreix Local {version} is ready', { version: info.version }), body: t('It installs the next time you quit Spreix Local.') }).show()
   })
+  // the Mac's own updater reports some failures (the app opened from its disk image: "read-only volume") outside
+  // electron-updater's promise; unheard, that was an uncaught exception
+  if (process.platform === 'darwin') { try { (await import('electron')).autoUpdater.on('error', (err) => { console.warn('checking for a new version failed', err?.message ?? err); set('error') }) } catch { /* no native updater here */ } }
   updater.on('error', (err) => {
     console.warn('checking for a new version failed', err.message)
     set('error')
