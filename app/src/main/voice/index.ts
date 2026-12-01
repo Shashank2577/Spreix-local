@@ -80,7 +80,7 @@ export function hookVoice(d: { settingsFile: string; modelsDir: string; window: 
       env.cacheDir = join(d.modelsDir, 'voice')
       const { KokoroTTS } = await import('kokoro-js')
       const files = new Map<string, number>()
-      const model = await KokoroTTS.from_pretrained(MODEL, { dtype: 'q8', device: 'cpu', revision: REVISION,
+      const model = await KokoroTTS.from_pretrained(MODEL, { dtype: 'q8', device: 'cpu', revision: REVISION, cache_dir: join(d.modelsDir, 'voice'),
         progress_callback: (p: { status: string; file?: string; progress?: number }) => {
           if (p.status === 'progress' && p.file) { files.set(p.file, (p.progress ?? 0) / 100); progress = Math.min(0.99, [...files.values()].reduce((a, b) => a + b, 0) / Math.max(files.size, 4)); send() }
         } } as never) as unknown as Tts

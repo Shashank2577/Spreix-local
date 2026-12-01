@@ -195,6 +195,8 @@ export function hookScreenCapture(d: { settingsFile: string; modelsDir: string; 
     run = null
     clearInterval(r.timer)
     await r.reading
+    // the reader's worker (about 100 MB) goes with the meeting; the next one starts it again in under a second
+    if (!run) tesseract.stop()
   }
   onMeetingStart((m) => start(m))
   onMeetingStop(() => { void stop() })

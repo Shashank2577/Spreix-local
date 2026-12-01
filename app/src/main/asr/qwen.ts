@@ -40,6 +40,9 @@ const sha256 = (file: string) => new Promise<string>((resolve, reject) => {
   createReadStream(file).on('data', (d) => h.update(d)).on('end', () => resolve(h.digest('hex'))).on('error', reject)
 })
 
+/** how long the Hindi model stays in memory after the last chunk it read */
+const IDLE_MS = 3 * 60_000
+
 export function createQwenAsr(d: { binary: string; dir: string; fetchFn?: typeof fetch; log?: (msg: string) => void }) {
   const log = d.log ?? ((m: string) => console.info('ASR', m))
   const path = (name: string) => join(d.dir, QWEN_ASR.id, name)
@@ -94,7 +97,7 @@ export function createQwenAsr(d: { binary: string; dir: string; fetchFn?: typeof
         if (!checked.has(p)) { if ((await sha256(p)) !== f.sha256) throw new Error(`${f.name} is damaged`); checked.add(p) }
       }
       const port = await freePort()
-      const args = ['-m', path(QWEN_ASR.files[0].name), '--mmproj', path(QWEN_ASR.files[1].name), '--host', '127.0.0.1', '--port', String(port), '-c', '4096', '-np', '2', '--no-webui']
+      const args = ['-m', path(QWEN_ASR.files[0].name), '--mmproj', path(QWEN_ASR.files[1].name), '--host', '127.0.0.1', '--port', String(port), '-c', '2048', '-np', '1', '--no-webui']
       log(`spreix-asr starts with ${QWEN_ASR.files[0].name}`)
       const c = spawn(d.binary, args, { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true })
       child = c
@@ -113,9 +116,14 @@ export function createQwenAsr(d: { binary: string; dir: string; fetchFn?: typeof
     return starting
   }
 
+  // the model holds about 1.2 GB: it goes a few minutes after the last Hindi it read, and comes back in seconds
+  let idle: NodeJS.Timeout | undefined
+  const armIdle = () => { clearTimeout(idle); idle = setTimeout(() => { if (child) { log('spreix-asr let go: no Hindi for a while'); stop() } }, IDLE_MS); idle.unref?.() }
+
   /** the text said in a chunk (16 kHz mono), as Qwen3-ASR hears it */
   async function read(samples: Float32Array, signal?: AbortSignal): Promise<string> {
     const base = await url()
+    armIdle()
     const audio = wavBytes(samples).toString('base64')
     const res = await (d.fetchFn ?? fetch)(`${base}/v1/chat/completions`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: signal ?? AbortSignal.timeout(Math.max(30_000, Math.round((samples.length / 16) * 4))),
@@ -126,7 +134,7 @@ export function createQwenAsr(d: { binary: string; dir: string; fetchFn?: typeof
     return asrText(j.choices?.[0]?.message?.content ?? '')
   }
 
-  const stop = () => { child?.kill(); child = null; starting = null }
+  function stop() { clearTimeout(idle); child?.kill(); child = null; starting = null }
   return { ready, download, read, stop }
 }
 export type QwenAsr = ReturnType<typeof createQwenAsr>

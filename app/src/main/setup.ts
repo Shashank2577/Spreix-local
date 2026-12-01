@@ -95,6 +95,8 @@ export function friendly(err: unknown): string {
 /** One file to fetch: where it goes inside the models folder, and how big it is (for the progress bar) */
 type Item = { url: string; sha256: string; bytes: number; dir: string; fileName: string }
 
+/** below this much memory the compact notes model is the default */
+export const LIGHT_BELOW_GB = 20
 const llmItem = (dir: string, c: Choice): Item => ({ url: c.build.url, sha256: c.build.sha256, bytes: c.build.sizeGB * 1e9, dir, fileName: fileNameFor(c.build.url) })
 
 export class SetupController {
@@ -301,8 +303,17 @@ export class SetupController {
       if (!llm.recommended || weak) return this.set({ phase: 'error', fraction: 0, message: weak ?? '' })
 
       // The first notes model is the starter when it downloads faster than the pick; otherwise the pick itself.
-      const starter = llm.starter && llm.starter.build.sizeGB < llm.recommended.build.sizeGB ? llm.starter : llm.recommended
-      const later = starter === llm.recommended ? undefined : llm.recommended
+      let starter = llm.starter && llm.starter.build.sizeGB < llm.recommended.build.sizeGB ? llm.starter : llm.recommended
+      let later = starter === llm.recommended ? undefined : llm.recommended
+      // Under 20 GB of memory the compact build of that model is the first one (about 1.3 GB less on disk and in memory
+      // while notes are written); the fuller one is then the one Settings offers. A computer that already has the
+      // fuller one keeps it.
+      const light = hw.totalRamGB < LIGHT_BELOW_GB ? catalog.models.find((m) => m.squeezedOf === starter.model.id) : undefined
+      const lightChoice = light && pick(hw, [light]).recommended
+      if (lightChoice && lightChoice.build.sizeGB < starter.build.sizeGB) {
+        const full = llmItem(join(this.deps.modelsDir, 'llm'), starter)
+        if (!isVerified(full.dir, full.fileName, this.sha(full))) { later ??= starter; starter = lightChoice }
+      }
       console.info('NOTES', `notes models for this computer: ${starter.model.id}${later ? `, then ${later.model.id}` : ''} (graphics ${hw.gpu.kind}${hw.gpu.name ? ` ${hw.gpu.name}` : ''}, ${hw.totalRamGB} GB)`)
       const dirs = { asr: join(this.deps.modelsDir, 'asr'), llm: join(this.deps.modelsDir, 'llm'), embed: join(this.deps.modelsDir, 'embed') }
 

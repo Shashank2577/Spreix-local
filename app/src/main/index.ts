@@ -26,7 +26,7 @@ import os from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isFake, modelsFolder, userDataDir } from './paths'
-import { createQwenAsr } from './asr/qwen'
+import { createQwenAsr, readsHindi } from './asr/qwen'
 import { logToFile } from './log'
 import { includesRecordingCredit, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, visibilityOf, summaryLanguageSetting } from './settings'
 import { CALL_GONE_MS, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
@@ -48,7 +48,7 @@ import { trayWindowEnd } from './trayMenu'
 import { asrFor, SetupController } from './setup'
 import { fakeMeasure, fakeParakeetMeasure, fakeParakeetTry, measureParakeet, measureSpeed, speedClipPath, speedStore, stopTiming } from './asr/speedCheck'
 import { killStale, parakeetServerPath, vadModelPath, whisperServerPath } from './asr/server'
-import { asrKillSwitch, parakeetCovers } from './asr/parakeet'
+import { asrKillSwitch, parakeetCovers, PARAKEET_LANGUAGES } from './asr/parakeet'
 import { createRereads } from './asr/reread'
 import { openStore, type Store } from './store'
 import { calendars, eventIds, matchesEvent, setCalendarSelection, setCalendarOwnEmail, calendarStatus, createHelperRunner, helperPath, killAllHelpers, refreshCalendarStatus, requestCalendarAccess, runHelper, setCalendarLinkSource, systemCalendarStatus, setCalendarSupported, setHelper, upcoming, type CalEvent } from './calendar'
@@ -238,7 +238,9 @@ function createSetup(): SetupController {
   return new SetupController({
     modelsDir,
     upgradePreference: {
-      load: () => loadSettings(join(userDataDir(), 'settings.json')).notesUpgradeSkipped === true,
+      // a bigger notes model (12 GB and up on machines with the memory for it) is only fetched when asked for in Settings:
+      // by default every computer runs the 4 to 5 GB one
+      load: () => loadSettings(join(userDataDir(), 'settings.json')).notesUpgradeSkipped !== false,
       save: (skipped) => { updateSettings(join(userDataDir(), 'settings.json'), { notesUpgradeSkipped: skipped }) },
     },
     // Windows and Linux: the notes engine checks the graphics first (a Mac shares its memory with them, no check)
@@ -735,6 +737,9 @@ app.whenReady().then(() => {
     // Parakeet for the languages it covers, once it is downloaded and checked (whisper reads everything until then, and with the kill switch)
     parakeet: () => { const i = setup.installed(); return i?.parakeet && i.lid && !parakeetOff() ? { model: i.parakeet, lid: i.lid } : undefined },
     parakeetOff,
+    // Hindi, English and more: tracks start as the computer's language where Parakeet reads it (English on most), so it
+    // reads live from the first word; whisper is asked only where that reading looks wrong (Hindi, say)
+    assume: () => { const code = localeOf(loadSettings(settingsFile), systemLocale()).split(/[-_]/)[0].toLowerCase(); return PARAKEET_LANGUAGES[code] },
     // Hindi: Qwen3-ASR, fetched the first time a meeting is heard in Hindi
     hindi: () => hindiAsr,
     // parakeet-server failed in a meeting: whisper reads instead, and the bigger one is fetched where there is only the small one
@@ -743,6 +748,8 @@ app.whenReady().then(() => {
     weakWhisper: (id) => rereads?.note(id),
     // a language Parakeet doesn't cover: remembered, and the bigger whisper is fetched where there is only the small one
     uncovered: (language) => {
+      // Hindi has its own model (asr/qwen.ts): no bigger whisper is fetched for it
+      if (hindiAsr && readsHindi(language)) return
       if (!loadSettings(settingsFile).asrWhisperWanted) { console.info('ASR', `a meeting is in ${language}, which Parakeet does not cover: the bigger whisper is kept for it`); updateSettings(settingsFile, { asrWhisperWanted: true }) }
       setup.wantWhisper()
     },
@@ -819,7 +826,7 @@ app.whenReady().then(() => {
   // fake mode: the fixed Mac (a bigger one) unless a test asks for a 16 GB one
   const smallMac = isFake() ? process.env.SPREIX_FAKE_SMALL_MAC === '1' : isSmallMac(os.totalmem())
   const memory = notesMemory(smallMac)
-  const model = createNotesModel({ engine, modelPath: () => setup.notesPath(), onLoaded: path => setup.notesModelLoaded(path), contextSize: memory.contextSize, ...(memory.releaseSpeech ? { beforeLoad: releaseIdleSpeech } : {}) })
+  const model = createNotesModel({ engine, modelPath: () => setup.notesPath(), onLoaded: path => setup.notesModelLoaded(path), contextSize: memory.contextSize, ...(memory.releaseSpeech ? { beforeLoad: async () => { hindiAsr?.stop(); await releaseIdleSpeech() } } : {}) })
   // first run: the notes model lands after recording already works; jobs wait in the queue for it
   // the embedding model (meaning search across meetings) runs in the same worker and is let go with the notes model
   const embedder = createEmbedder({ engine, modelPath: () => setup.installed()?.embed, id: bundledCatalog.embedding.id, dims: bundledCatalog.embedding.dims })

@@ -153,7 +153,7 @@ export function meetingLanguage(id: string): string | null {
 }
 
 /** How long whisper-server stays up after the last meeting's transcript is done: back-to-back meetings skip the load */
-export const SERVER_IDLE_MS = 10 * 60_000
+export const SERVER_IDLE_MS = 3 * 60_000
 let idleTimer: NodeJS.Timeout | undefined
 let idleMs = SERVER_IDLE_MS
 
@@ -254,6 +254,8 @@ export function hookTranscription(p: {
   parakeet?: () => { model: string; lid: string } | undefined
   /** why Parakeet is switched off (SPREIX_ASR=whisper), for the log; null: it is not */
   parakeetOff?: () => string | null
+  /** Multi-language: the language tracks are taken to be in until heard otherwise (whisper's name; the computer's own) */
+  assume?: () => string | undefined
   /** Qwen3-ASR for Hindi (asr/qwen.ts), where its program is in the app */
   hindi?: () => QwenAsr | undefined
   /** a track was heard in a language Parakeet doesn't cover: a bigger whisper may be fetched for the next meetings */
@@ -383,8 +385,9 @@ export function hookTranscription(p: {
         }
         // parakeet-server that can't be brought back pauses nothing: the transcriber hands its chunks, then its track, to whisper
         const pkTarget = pkSrv && { ...beside(pkSrv, 'parakeet-server'), recover: (reason: 'gone' | 'timeout', used?: string) => recoverer(pkSrv, { slow: () => { if (!later && pkSrv.tooSlow) pauseLive('parakeet-server on the processor is slower than the audio') } })(reason, used) }
+        const assume = !told ? p.assume?.() : undefined
         const parakeet = pkTarget && {
-          ...pkTarget, ...(lidSrv ? { lid: beside(lidSrv, 'whisper-server') } : {}),
+          ...pkTarget, ...(lidSrv ? { lid: beside(lidSrv, 'whisper-server') } : {}), ...(assume ? { assume } : {}),
           onFailed: (f: { track: Track; error: unknown; never: boolean }) => {
             const why = f.error instanceof Error ? f.error.message : String(f.error)
             if (f.never && !parakeetTrouble) { parakeetTrouble = why; console.warn('ASR', `parakeet-server never answered in this meeting (${why}): the next meetings start on whisper, and it is tried again when Spreix Local is next started`) }

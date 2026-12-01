@@ -71,6 +71,28 @@ mac:
     # this Mac build only needs the Apple Silicon engine binaries
     - "!**/node_modules/@node-llama-cpp/{linux,win,mac-x64}*/**"
     - "!**/node_modules/node-llama-cpp/bins/{linux,win,mac-x64}*/**"
+    # only what this system runs: no browser builds of the voice's libraries, no other systems' binaries
+    - "!**/node_modules/onnxruntime-web/**"
+    - "!**/node_modules/@huggingface/transformers/dist/*.min.*"
+    - "!**/node_modules/@huggingface/transformers/dist/transformers.web.*"
+    - "!**/node_modules/@huggingface/transformers/dist/*.wasm"
+    - "!**/node_modules/@huggingface/transformers/types/**"
+    - "!**/node_modules/@huggingface/transformers/.cache/**"
+    # the reading voices offered in Settings (voice/index.ts VOICES), not all 54
+    - "!**/node_modules/kokoro-js/voices/!(af_heart|af_bella|af_nicole|af_sarah|am_michael|am_fenrir|bf_emma|bm_george).bin"
+    # the slide reader uses the best_int data (screen/ocr.ts)
+    - "!**/node_modules/@tesseract.js-data/*/4.0.0/**"
+    # in Node tesseract.js always loads the full engine (tesseract-core-simd, or tesseract-core without SIMD), never the -lstm builds
+    - "!**/node_modules/tesseract.js-core/tesseract-core-lstm.*"
+    - "!**/node_modules/tesseract.js-core/tesseract-core-simd-lstm.*"
+    - "!**/node_modules/koffi/{src,vendor,doc}/**"
+    - "!**/node_modules/tesseract.js/dist/**"
+    - "!**/node_modules/**/*.map"
+    - "!**/node_modules/onnxruntime-node/bin/napi-v*/{linux,win32}/**"
+    - "!**/node_modules/onnxruntime-node/bin/napi-v*/darwin/x64/**"
+    - "!**/node_modules/koffi/build/koffi/{freebsd,linux,musl,openbsd,win32}_*/**"
+    - "!**/node_modules/koffi/build/koffi/darwin_x64/**"
+    - "!**/node_modules/@img/*{linux,win32,darwin-x64}*/**"
   artifactName: SpreixLocal-mac-${arch}.${ext}
   target:
     - target: dmg
@@ -111,6 +133,30 @@ win:
     # this Windows build only needs the x64 Windows engine binaries
     - "!**/node_modules/@node-llama-cpp/{linux,mac,win-arm64}*/**"
     - "!**/node_modules/node-llama-cpp/bins/{linux,mac,win-arm64}*/**"
+    # only what this system runs: no browser builds of the voice's libraries, no other systems' binaries
+    - "!**/node_modules/onnxruntime-web/**"
+    - "!**/node_modules/@huggingface/transformers/dist/*.min.*"
+    - "!**/node_modules/@huggingface/transformers/dist/transformers.web.*"
+    - "!**/node_modules/@huggingface/transformers/dist/*.wasm"
+    - "!**/node_modules/@huggingface/transformers/types/**"
+    - "!**/node_modules/@huggingface/transformers/.cache/**"
+    # the reading voices offered in Settings (voice/index.ts VOICES), not all 54
+    - "!**/node_modules/kokoro-js/voices/!(af_heart|af_bella|af_nicole|af_sarah|am_michael|am_fenrir|bf_emma|bm_george).bin"
+    # the slide reader uses the best_int data (screen/ocr.ts)
+    - "!**/node_modules/@tesseract.js-data/*/4.0.0/**"
+    # in Node tesseract.js always loads the full engine (tesseract-core-simd, or tesseract-core without SIMD), never the -lstm builds
+    - "!**/node_modules/tesseract.js-core/tesseract-core-lstm.*"
+    - "!**/node_modules/tesseract.js-core/tesseract-core-simd-lstm.*"
+    - "!**/node_modules/koffi/{src,vendor,doc}/**"
+    - "!**/node_modules/tesseract.js/dist/**"
+    - "!**/node_modules/**/*.map"
+    - "!**/node_modules/onnxruntime-node/bin/napi-v*/{linux,darwin}/**"
+    - "!**/node_modules/onnxruntime-node/bin/napi-v*/win32/arm64/**"
+    - "!**/node_modules/koffi/build/koffi/{freebsd,linux,musl,openbsd,darwin}_*/**"
+    - "!**/node_modules/koffi/build/koffi/win32_{arm64,ia32}/**"
+    - "!**/node_modules/@img/*{linux,darwin}*/**"
+    # NVIDIA cards run through Vulkan like every other card: the CUDA builds alone were 540 MB of the installer
+    - "!**/node_modules/@node-llama-cpp/*cuda*/**"
   # added to the extra resources above (unlike files, these merge): the word list for lowercase respelling (scripts/native.mjs; a Mac has its own)
   extraResources:
     - { from: resources/dict, to: dict }
@@ -142,6 +188,30 @@ linux:
     # this Linux build only needs the x64 Linux engine binaries
     - "!**/node_modules/@node-llama-cpp/{mac,win,linux-arm,linux-riscv}*/**"
     - "!**/node_modules/node-llama-cpp/bins/{mac,win,linux-arm,linux-riscv}*/**"
+    # only what this system runs: no browser builds of the voice's libraries, no other systems' binaries
+    - "!**/node_modules/onnxruntime-web/**"
+    - "!**/node_modules/@huggingface/transformers/dist/*.min.*"
+    - "!**/node_modules/@huggingface/transformers/dist/transformers.web.*"
+    - "!**/node_modules/@huggingface/transformers/dist/*.wasm"
+    - "!**/node_modules/@huggingface/transformers/types/**"
+    - "!**/node_modules/@huggingface/transformers/.cache/**"
+    # the reading voices offered in Settings (voice/index.ts VOICES), not all 54
+    - "!**/node_modules/kokoro-js/voices/!(af_heart|af_bella|af_nicole|af_sarah|am_michael|am_fenrir|bf_emma|bm_george).bin"
+    # the slide reader uses the best_int data (screen/ocr.ts)
+    - "!**/node_modules/@tesseract.js-data/*/4.0.0/**"
+    # in Node tesseract.js always loads the full engine (tesseract-core-simd, or tesseract-core without SIMD), never the -lstm builds
+    - "!**/node_modules/tesseract.js-core/tesseract-core-lstm.*"
+    - "!**/node_modules/tesseract.js-core/tesseract-core-simd-lstm.*"
+    - "!**/node_modules/koffi/{src,vendor,doc}/**"
+    - "!**/node_modules/tesseract.js/dist/**"
+    - "!**/node_modules/**/*.map"
+    - "!**/node_modules/onnxruntime-node/bin/napi-v*/{win32,darwin}/**"
+    - "!**/node_modules/onnxruntime-node/bin/napi-v*/linux/arm64/**"
+    - "!**/node_modules/koffi/build/koffi/{freebsd,musl,openbsd,darwin,win32}_*/**"
+    - "!**/node_modules/koffi/build/koffi/linux_{arm64,armhf,ia32,loong64,riscv64d}/**"
+    - "!**/node_modules/@img/*{win32,darwin,linux-arm,linuxmusl}*/**"
+    # NVIDIA cards run through Vulkan like every other card: the CUDA builds alone were 540 MB of the installer
+    - "!**/node_modules/@node-llama-cpp/*cuda*/**"
   # the default comes from the package name, which isn't a good file name
   executableName: spreix
   # added to the extra resources above (unlike files, these merge): the word list for lowercase respelling (scripts/native.mjs; a Mac has its own)

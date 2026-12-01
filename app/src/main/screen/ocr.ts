@@ -23,8 +23,11 @@ export function createSlideReader(d: { dir: string }) {
         const to = join(langPath, `${l}.traineddata.gz`)
         if (!existsSync(to)) copyFileSync(join(dirname(require.resolve(`@tesseract.js-data/${l}/package.json`)), '4.0.0_best_int', `${l}.traineddata.gz`), to)
       }
-      const { createWorker, OEM } = await import('tesseract.js')
-      const w = await createWorker([...LANGS], OEM.LSTM_ONLY, { langPath, cachePath: langPath, gzip: true, cacheMethod: 'none' })
+      const t = await import('tesseract.js')
+      const createWorker = t.createWorker ?? (t as unknown as { default: typeof t }).default.createWorker
+      // 1: the LSTM engine only (OEM.LSTM_ONLY), the one build of the engine the app ships.
+      // errorHandler: without one tesseract.js throws from its worker's message handler, which would take the app down
+      const w = await createWorker([...LANGS], 1, { langPath, cachePath: langPath, gzip: true, cacheMethod: 'none', errorHandler: (e: unknown) => console.error('SCREEN: Tesseract', e) })
       return w as unknown as Worker
     })().catch((e) => { worker = null; throw e })
     return worker

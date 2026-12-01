@@ -40,3 +40,25 @@ describe("a slide's text", () => {
       .toBe('Q3 Pricing — तीसरी तिमाही\nTeam plan: $12 per seat\nएंटरप्राइज़ ग्राहकों को 10% छूट')
   })
 })
+
+describe('a track taken to be in the computer\'s language', () => {
+  const tokens = (text: string, logprob: number) => text.split(' ').map((w, i) => ({ text: `▁${w}`, start: i * 0.4, end: i * 0.4 + 0.3, logprob }))
+  const chunk = { track: 'them' as const, startMs: 0, samples: new Float32Array(16000 * 6), clearMs: 5000 }
+  it('is read by Parakeet from the first chunk, without asking whisper for the language', async () => {
+    const whisper = vi.fn(async () => new Response(JSON.stringify({ segments: [] })))
+    const parakeet = vi.fn(async () => new Response(JSON.stringify({ tokens: tokens('we agreed on the price for the team plan today', -0.05) })))
+    const t = createTranscriber({ url: async () => 'http://w', fetchFn: ((u: string) => (String(u).startsWith('http://p') ? parakeet() : whisper())) as unknown as typeof fetch,
+      parakeet: { url: async () => 'http://p', assume: 'english' } })
+    expect((await t(chunk)).map((l) => l.text).join(' ')).toContain('we agreed on the price')
+    expect(whisper).not.toHaveBeenCalled()
+  })
+  it('goes to whisper, then the Hindi model, when Parakeet reads it like a language it does not know', async () => {
+    const whisper = vi.fn(async () => new Response(JSON.stringify({ detected_language: 'hindi', detected_language_probability: 0.97, segments: [{ start: 0, end: 5, text: ' व्हिस्पर' }] })))
+    const parakeet = vi.fn(async () => new Response(JSON.stringify({ tokens: tokens('ab ka', -1.4) })))
+    const read = vi.fn(async () => 'आज हम कीमत पर बात करेंगे')
+    const t = createTranscriber({ url: async () => 'http://w', fetchFn: ((u: string) => (String(u).startsWith('http://p') ? parakeet() : whisper())) as unknown as typeof fetch,
+      parakeet: { url: async () => 'http://p', assume: 'english' }, hindi: { read, ready: () => true, fetch: () => {} } })
+    expect((await t(chunk)).map((l) => l.text)).toEqual(['आज हम कीमत पर बात करेंगे'])
+    expect(whisper).toHaveBeenCalled()
+  })
+})

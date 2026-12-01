@@ -99,6 +99,13 @@ type Opts = Target & {
      * for the languages Parakeet doesn't cover; none: the main whisper hears the language too
      */
     lid?: Target
+    /**
+     * the language to take a track to be in until its audio says otherwise (whisper's name, one Parakeet covers: the
+     * computer's own language). Parakeet then reads from the first word, and whisper is asked which language it is only
+     * for a chunk Parakeet reads like one it doesn't know. Hearing every chunk's language first cost a pass of whisper
+     * per chunk, which a computer without a graphics card could not keep up with live.
+     */
+    assume?: string
     /** a track got its reader, or changed it: which, and why (for the log; whisper that can't keep up live pauses here) */
     onEngine?: (track: Track, engine: Engine, why: string) => void
     /**
@@ -254,7 +261,12 @@ export function createTranscriber(o: Opts): Transcribe {
 }
 
 function createReader(o: Opts): (c: Chunk, opt?: { partial?: boolean }, heard?: { language?: string }) => Promise<Line[]> {
-  const locked: Partial<Record<Track, string>> = {}
+  const assume = o.parakeet?.assume && parakeetCovers(o.parakeet.assume) ? o.parakeet.assume : undefined
+  const locked: Partial<Record<Track, string>> = assume ? { me: assume, them: assume } : {}
+  /** tracks still on the assumed language: nothing Parakeet read there was judged yet */
+  const unproven: Partial<Record<Track, boolean>> = assume ? { me: true, them: true } : {}
+  /** whisper read (part of) the last finished chunk of a track */
+  const byWhisper: Partial<Record<Track, boolean>> = {}
   /** lines in a row a locked track was clearly heard in another language */
   const strays: Partial<Record<Track, number>> = {}
   /** the language whisper last clearly heard on each track */
@@ -296,7 +308,7 @@ function createReader(o: Opts): (c: Chunk, opt?: { partial?: boolean }, heard?: 
     const body = (await post(target, c.samples, fields, { signal: o.signal, fetchFn: o.fetchFn, timed: !partial })) as Verbose
     const lines = linesOf(c, body.segments ?? [], prompt)
     const said = body.detected_language ?? (language !== 'auto' ? language : undefined)
-    if (!partial && said && (body.detected_language_probability ?? 1) >= MIN_LOCK_PROB) lastHeard[c.track] = said
+    if (!partial && said && (body.detected_language_probability ?? 1) >= MIN_LOCK_PROB) { lastHeard[c.track] = said; byWhisper[c.track] = true }
     return { lines, text: joinSaid(lines.map((l) => l.text)), language: body.detected_language ?? body.language ?? 'auto', prob: body.detected_language_probability ?? 0 }
   }
 
@@ -330,8 +342,9 @@ function createReader(o: Opts): (c: Chunk, opt?: { partial?: boolean }, heard?: 
   }
   const viaParakeet = async (c: Chunk): Promise<ParakeetReading | null | 'failed'> => {
     const p = await tryParakeet(c)
-    if (p === 'failed' || !judgeable(c)) return p
-    if (!p.flagged) { watch.saw(c.track, false); return p }
+    // a short chunk says little, except on a track whose language is only assumed: there a doubtful one goes to whisper too
+    if (p === 'failed' || (!judgeable(c) && !(unproven[c.track] && p.flagged && p.text.trim()))) return p
+    if (!p.flagged) { watch.saw(c.track, false); unproven[c.track] = false; return p }
     console.warn(`ASR ${c.track}: Parakeet's reading looks like a language it doesn't know (mean log-probability ${p.meanLogprob === null ? 'none' : p.meanLogprob.toFixed(2)}, ${p.tokensPerSecond.toFixed(1)} tokens a second): whisper reads this chunk`)
     return null
   }
@@ -349,8 +362,10 @@ function createReader(o: Opts): (c: Chunk, opt?: { partial?: boolean }, heard?: 
   }
 
   return async (c, opt, heard) => {
+    if (!opt?.partial) byWhisper[c.track] = false
     const lines = await readOne(c, opt)
-    if (heard) heard.language = locked[c.track] ?? lastHeard[c.track]
+    // the language of this chunk: what whisper heard in it when it was asked, else the track's
+    if (heard) heard.language = (byWhisper[c.track] ? lastHeard[c.track] : undefined) ?? locked[c.track] ?? lastHeard[c.track]
     return lines
   }
 
