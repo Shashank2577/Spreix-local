@@ -36,7 +36,7 @@ it('uses the bundle and signing requirement, excluding the install path', () => 
   expect(notificationIdentity('code object is not signed at all')).toBeNull()
   expect(notificationIdentity('designated => identifier "com.spreix.local.app"')).toBeNull()
   // a build with no Apple certificate: its own hash is its identity
-  expect(notificationIdentity('Executable=/x\ndesignated => cdhash H"8ebc337fab1c967fcc377e522b2a8e01bb28c46a"\n')).toBe('designated => cdhash H"8ebc337fab1c967fcc377e522b2a8e01bb28c46a"')
+  expect(notificationIdentity('Executable=/x\n# designated => cdhash H"8ebc337fab1c967fcc377e522b2a8e01bb28c46a"\n')).toBe('designated => cdhash H"8ebc337fab1c967fcc377e522b2a8e01bb28c46a"')
 })
 
 it('ignores a migrated legacy flag and records only a confirmed post for this identity', async () => {

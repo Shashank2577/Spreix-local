@@ -5,9 +5,8 @@ name: CI
 # Docs, licence text and the iPhone app (ios/, tested with swift test) don't run it. A newer push to the same branch
 # stops the run before it: macOS minutes cost ten times Linux ones.
 on:
-  push:
-    branches: [main]
-    paths-ignore: ['docs/**', '**/*.md', 'LICENSE', 'ios/**']
+  # not on every push to main: the full matrix (Mac, Windows, Linux) held the Mac machines the release needs.
+  # It runs on pull requests and by hand.
   pull_request:
     paths-ignore: ['docs/**', '**/*.md', 'LICENSE', 'ios/**']
   workflow_dispatch:

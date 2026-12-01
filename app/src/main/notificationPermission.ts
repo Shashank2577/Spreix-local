@@ -7,7 +7,8 @@ import { loadSettings, updateSettings } from './settings'
 
 /** A designated requirement includes the bundle ID and signer, but no install path or build version. */
 export function notificationIdentity(output: string): string | null {
-  const requirement = output.match(/^designated => .+$/m)?.[0].trim()
+  // codesign prints the line as '# designated => …' for a build with no certificate, 'designated => …' otherwise
+  const requirement = output.match(/^(?:#\s*)?(designated => .+)$/m)?.[1].trim()
   if (!requirement) return null
   // a build without an Apple certificate is known only by its own hash ("designated => cdhash H\"…\""): that is its
   // identity, and a new build asks again. Requiring an identifier there meant notifications could never be turned on.
@@ -21,8 +22,8 @@ export function createNotificationPermission(settingsPath: string) {
   let pending: Promise<Access> | undefined
   const currentIdentity = () => identity ??= new Promise<string | null>((done) => {
     const bundle = resolve(dirname(process.execPath), '../..')
-    execFile('/usr/bin/codesign', ['-d', '-r-', bundle], { timeout: 3000, maxBuffer: 16_384 }, (error, stdout) => {
-      const key = error ? null : notificationIdentity(stdout)
+    execFile('/usr/bin/codesign', ['-d', '-r-', bundle], { timeout: 3000, maxBuffer: 16_384 }, (error, stdout, stderr) => {
+      const key = error ? null : notificationIdentity(`${stdout}\n${stderr}`)
       if (!key) console.warn('NOTIFICATIONS could not read app signing identity')
       done(key)
     })
