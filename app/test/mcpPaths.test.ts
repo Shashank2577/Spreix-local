@@ -69,7 +69,7 @@ describe('what the helper opens when Spreix Local is closed', () => {
 })
 
 describe('the helper AI apps are told to start', () => {
-  it('is copied into the profile folder on Linux (the AppImage moves each launch) and on a Mac (a downloaded app's helper is quarantined)', () => {
+  it('is copied into the profile folder on Linux (the AppImage moves each launch) and on a Mac (the helper inside a downloaded app is quarantined)', () => {
     expect(helperCopyPath('linux', '/home/sam/.config/Spreix Local')).toBe('/home/sam/.config/Spreix Local/bin/spreix-mcp')
     expect(helperCopyPath('darwin', '/Users/sam/Library/Application Support/Spreix Local')).toBe('/Users/sam/Library/Application Support/Spreix Local/bin/spreix-mcp')
     expect(helperCopyPath('win32', 'C:\\x')).toBeUndefined()
