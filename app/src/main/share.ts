@@ -1,6 +1,7 @@
 import { app, clipboard, ClipboardItem, dialog, ipcMain, ShareMenu, type BrowserWindow } from 'electron'
 import { copyFile, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, extname, join } from 'node:path'
+import { tidySaid } from '../shared/saidTidy'
 import { fileNameFor, toClipboard, toMarkdownFile, transcriptClipboard } from '../shared/exportNotes'
 import type { Store } from './store'
 import { isFake } from './paths'
@@ -17,9 +18,12 @@ function notesOf(store: Pick<Store, 'notes'>, id: string, side: unknown) {
  * Copy and export. The window only says which meeting and which side; the text is built here from what is saved,
  * and the file goes where the save dialog says, never to a path the window made up.
  */
+/** the lines as shown: what the speech models added on their own taken off */
+const tidied = <S extends { text: string }>(xs: S[]): S[] => xs.map((x) => ({ ...x, text: tidySaid(x.text) })).filter((x) => x.text)
+
 export function hookShare(d: { store: Pick<Store, 'meeting' | 'notes' | 'segments'>; window: () => BrowserWindow | undefined; includeRecordingCredit: () => boolean
   /** the slides captured during a meeting: their image files, when each was shown, and the text read on them */
-  slides?: (id: string) => Array<{ path: string; atMs: number; text: string }> }) {
+  slides?: (id: string) => Array<{ path: string; atMs: number; text: string; about?: string }> }) {
   ipcMain.handle('share:app-link', (event, x: unknown, y: unknown) => {
     const win = d.window()
     if (process.platform !== 'darwin' || !win || win.isDestroyed() || win.webContents !== event.sender || event.senderFrame !== event.sender.mainFrame) return false
@@ -38,7 +42,7 @@ export function hookShare(d: { store: Pick<Store, 'meeting' | 'notes' | 'segment
     const notes = what === 'notes' ? notesOf(d.store, id, side) : null
     const data = notes
       ? toClipboard(notes.md, notes.summary && d.includeRecordingCredit())
-      : transcriptClipboard(d.store.segments(id))
+      : transcriptClipboard(tidied(d.store.segments(id)))
     if (!data.text.trim()) return 'nothing'
     try {
       await clipboard.write([new ClipboardItem({ 'text/plain': data.text, 'text/html': data.html })])
@@ -68,12 +72,12 @@ export function hookShare(d: { store: Pick<Store, 'meeting' | 'notes' | 'segment
       // the slides go in a folder beside the file, named after it, and the transcript shows each where it was shown
       const captured = d.slides?.(m.id) ?? []
       const folder = `${basename(path, extname(path))} slides`
-      const slides = captured.map((sl) => ({ image: `${folder}/${basename(sl.path)}`, atMs: sl.atMs, text: sl.text, from: sl.path }))
+      const slides = captured.map((sl) => ({ image: `${folder}/${basename(sl.path)}`, atMs: sl.atMs, text: sl.text, about: sl.about, from: sl.path }))
       if (slides.length) {
         await mkdir(join(dirname(path), folder), { recursive: true })
         for (const sl of slides) await copyFile(sl.from, join(dirname(path), sl.image)).catch((err) => console.warn('export: a slide was not copied', err))
       }
-      await writeFile(file, toMarkdownFile(m, notesOf(d.store, m.id, side).md, d.store.segments(m.id), d.includeRecordingCredit(), '', slides), 'utf8')
+      await writeFile(file, toMarkdownFile(m, notesOf(d.store, m.id, side).md, tidied(d.store.segments(m.id)), d.includeRecordingCredit(), '', slides), 'utf8')
       await rename(file, path)
       return 'saved'
     } catch (err) {

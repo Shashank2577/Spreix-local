@@ -65,6 +65,9 @@ import { deleteMeeting } from './deleteMeeting'
 import { emptyTrash, moveToTrash, purgeTrash } from './trash'
 import { isId, text, rewriteNote } from './ipcArgs'
 import { threadMarkdown } from '../shared/exportNotes'
+import { tidySaid } from '../shared/saidTidy'
+import { explainSlides } from './screen/explain'
+import { languageName } from './notes/enhance'
 import { hookMics } from './mics'
 import { activeCapture, audioHelperPath, hookCapture, joinParts, onCaptureStart, onRecordingEvent, prepareAppend, recordingFinished, recordingPaused, recordingSettled, rejoinInterrupted, setMicMuted, setRecordingPaused, settleRecording, tell, type WarnCode } from './capture'
 import { createWidget } from './widget'
@@ -810,7 +813,7 @@ app.whenReady().then(() => {
     const opts = (o && typeof o === 'object' ? o : {}) as { hidden?: unknown; last?: unknown }
     const last = Number.isInteger(opts.last) && (opts.last as number) > 0 ? Math.min(opts.last as number, 1000) : undefined
     return store.segments(id, { hidden: opts.hidden === true, last })
-      .map(s => ({ ...s, speakerColor: speakerColor(s.track, s.speaker, order) }))
+      .map(s => ({ ...s, text: tidySaid(s.text), speakerColor: speakerColor(s.track, s.speaker, order) })).filter(s => s.text)
   })
   // Replay through the live channel so a stale async reply cannot overtake newer words or finals.
   ipcMain.on('transcript:subscribe', (e) => { for (const part of transcriptPartials()) e.sender.send('transcript:partial', part) })
@@ -898,10 +901,27 @@ app.whenReady().then(() => {
       if (m.trashedAt == null && m.state === 'done' && n.enhanced && !analysisCurrent(join(userDataDir(), 'meetings', m.id), n)) analyseLater(m.id)
     }
   }, 5000)
+  // each slide gets a line or two on what it shows and how it ties to what was said, once the notes are written
+  const explaining = new Set<string>()
+  const explainSlidesLater = (id: string) => {
+    if (explaining.has(id)) return
+    const dir = join(userDataDir(), 'meetings', id)
+    if (!readSlideIndex(dir).some((s) => !s.about)) return
+    explaining.add(id)
+    void queue.enqueue(async (signal) => {
+      const m = store.meeting(id)
+      if (!m || m.state === 'recording' || signal.aborted) return
+      const llm = await model.llm(signal)
+      const said = await explainSlides({ dir, llm, segments: store.segments(id), language: languageName(summaryLanguageSetting(loadSettings(settingsFile)) || m.language || meetingLanguage(id)), signal })
+      if (said) win?.webContents.send('screen-capture:slides', id)
+    }, 'enhance', id).catch((e) => console.error('SLIDES explaining failed', id, e)).finally(() => explaining.delete(id))
+  }
+  ipcMain.handle('screen-capture:explain', (_e, id: unknown) => { if (isId(id)) explainSlidesLater(id) })
   const notes = hookNotes({
     slides: (id) => slidesForNotes(readSlideIndex(join(userDataDir(), 'meetings', id))),
     summarized: id => {
       folderSuggestions.schedule(id); void removeRecording(id, true)
+      explainSlidesLater(id)
       analyseLater(id)
     },
     // Windows and Linux: a note waiting while the model loads says so (a Mac shows what it always did)
@@ -1090,7 +1110,7 @@ app.whenReady().then(() => {
   // the mic picker under the note's bar: the mics, the chosen one, and switching while recording
   hookMics({ helper: micListHelper(process.platform) === 'system' || isFake() ? runHelper : audioHelper.run, settingsFile, send: (channel, payload) => win?.webContents.send(channel, payload) })
   hookShare({ store, window: () => win, includeRecordingCredit: () => includesRecordingCredit(loadSettings(settingsFile)),
-    slides: (id) => readSlideIndex(join(userDataDir(), 'meetings', id)).map((x) => ({ path: join(userDataDir(), 'meetings', id, 'slides', x.file), atMs: x.atMs, text: x.text })) })
+    slides: (id) => readSlideIndex(join(userDataDir(), 'meetings', id)).map((x) => ({ path: join(userDataDir(), 'meetings', id, 'slides', x.file), atMs: x.atMs, text: x.text, ...(x.about ? { about: x.about } : {}) })) })
   const foldersChanged = () => { win?.webContents.send('folders:changed'); folderSuggestions.refresh() }
   hookFolders({ store, changed: foldersChanged })
   // every meeting to one file and back; what an import adds shows up on home
@@ -1146,7 +1166,7 @@ app.whenReady().then(() => {
   const noteSaved = (id: string, r: ReturnType<typeof notes.replace>) => { if (r === 'saved') win?.webContents.send('meetings:changed'); return r }
   void hookMcp({
     store, profile: userDataDir(), me, version: app.getVersion(),
-    slides: (id) => readSlideIndex(join(userDataDir(), 'meetings', id)).map((x) => ({ path: join(userDataDir(), 'meetings', id, 'slides', x.file), atMs: x.atMs, text: x.text })),
+    slides: (id) => readSlideIndex(join(userDataDir(), 'meetings', id)).map((x) => ({ path: join(userDataDir(), 'meetings', id, 'slides', x.file), atMs: x.atMs, text: x.text, ...(x.about ? { about: x.about } : {}) })),
     enabled: () => !!loadSettings(settingsFile).aiApps, setEnabled: (on) => { updateSettings(settingsFile, { aiApps: on || undefined }) },
     changesEnabled: () => !!loadSettings(settingsFile).aiAppChanges, setChangesEnabled: (on) => { updateSettings(settingsFile, { aiAppChanges: on || undefined }) },
     app: {

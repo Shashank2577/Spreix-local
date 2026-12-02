@@ -135,14 +135,14 @@ export function transcriptDoc(lines: Segment[], o: { gap?: boolean } = {}): PMNo
 
 /** The Markdown file: title, date and a link to Spreix Local, people, the notes (and the person's own under them when given), then the transcript with names */
 /** a slide captured during the meeting, as the file refers to it: its image beside the file, when it was shown, its text */
-export type ExportSlide = { image: string; atMs: number; text: string }
+export type ExportSlide = { image: string; atMs: number; text: string; about?: string }
 
 /** the transcript with each slide placed where it was shown: before the first turn that starts after it */
 export function transcriptWithSlides(segments: Segment[], slides: ExportSlide[]): string {
   const left = [...slides].sort((a, b) => a.atMs - b.atMs)
   const slideMd = (sl: ExportSlide) => {
     const lines = sl.text.split('\n').map((l) => l.trim()).filter(Boolean)
-    return [`![${escapeText(t('Slide at {time}', { time: clock(sl.atMs) }))}](${encodeURI(sl.image)})`, ...(lines.length ? ['', ...lines.map((l) => `> ${escapeText(l)}`)] : [])].join('\n')
+    return [`![${escapeText(t('Slide at {time}', { time: clock(sl.atMs) }))}](${encodeURI(sl.image)})`, ...(sl.about ? ['', `_${escapeText(sl.about)}_`] : []), ...(lines.length ? ['', ...lines.map((l) => `> ${escapeText(l)}`)] : [])].join('\n')
   }
   const out: string[] = []
   for (const turn of turns([...segments].sort((a, b) => a.startMs - b.startMs))) {

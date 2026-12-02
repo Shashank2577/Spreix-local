@@ -1,5 +1,6 @@
 import { readsHindi } from './qwen'
 import { hinglishTidy, prefersHinglish } from './hinglish'
+import { tidySaid } from '../../shared/saidTidy'
 import type { Segment } from '../store'
 import type { Track } from '../capture'
 import type { Chunk } from './chunker'
@@ -255,7 +256,7 @@ export function createTranscriber(o: Opts): Transcribe {
     try {
       const body = (await post(hg.target, c.samples, { response_format: 'verbose_json', language: 'hi', temperature: '0.0', no_timestamps: 'false', no_language_probabilities: 'true' }, { signal: o.signal, fetchFn: o.fetchFn, timed: false })) as Verbose
       hgFailed = 0
-      const mixed = linesOf(c, body.segments ?? [], '').map((l) => ({ ...l, text: hinglishTidy(l.text) })).filter((l) => l.text.trim())
+      const mixed = linesOf(c, body.segments ?? [], '').map((l) => ({ ...l, text: tidySaid(hinglishTidy(l.text)) })).filter((l) => l.text.trim())
       const text = joinSaid(mixed.map((l) => l.text))
       return text.trim() && !isGarbled(text) && prefersHinglish(joinSaid(lines.map((l) => l.text)), text) ? mixed : null
     } catch (e) {

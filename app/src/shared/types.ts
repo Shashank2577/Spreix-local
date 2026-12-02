@@ -218,6 +218,8 @@ export type SpreixApi = {
     slides(meetingId: string): Promise<Slide[]>
     /** a Mac: System Settings at Screen Recording */
     openSettings(): Promise<void>
+    /** writes what each slide shows, from its text and what was said while it was up, when they have none yet */
+    explain(meetingId: string): Promise<void>
     onSlides(fn: (meetingId: string) => void): () => void
   }
   /** Reading aloud */
@@ -567,7 +569,7 @@ export type DictationState = { on: boolean; shortcut: string; cleanup: boolean; 
 
 /** Screen capture during meetings: the slides kept, with their text */
 export type ScreenCaptureState = { on: boolean; everySec: number; available: boolean; ocr: boolean; /** a Mac: Screen Recording is not allowed for Spreix Local in System Settings, so nothing can be captured */ blocked?: boolean }
-export type Slide = { file: string; url: string; atMs: number; text: string }
+export type Slide = { file: string; url: string; atMs: number; text: string; /** a line or two on what it shows and how it ties to what was said, written after the notes */ about?: string }
 
 /** Reading aloud */
 export type VoiceState = { ready: boolean; downloading: boolean; progress: number; voice: string; voices: Array<{ id: string; name: string }>; speed: number; error: string | null; speaking: string | null }

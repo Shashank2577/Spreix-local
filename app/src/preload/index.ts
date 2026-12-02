@@ -273,6 +273,7 @@ const api: SpreixApi = {
     set: (patch) => ipcRenderer.invoke('screen-capture:set', patch),
     slides: (id) => ipcRenderer.invoke('screen-capture:slides', id),
     openSettings: () => ipcRenderer.invoke('screen-capture:open-settings'),
+    explain: (id) => ipcRenderer.invoke('screen-capture:explain', id),
     onSlides: (fn) => { const f = (_e: unknown, s: string) => fn(s); ipcRenderer.on('screen-capture:slides', f); return () => { ipcRenderer.off('screen-capture:slides', f) } },
   },
   voice: {

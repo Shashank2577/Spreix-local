@@ -47,7 +47,7 @@ const CHANGED = 0.012
 const STILL = 0.004
 const MAX_SLIDES = 400
 
-export type SlideEntry = { file: string; atMs: number; text: string; scene?: string }
+export type SlideEntry = { file: string; atMs: number; text: string; scene?: string; about?: string }
 
 /** the grey levels of a BGRA bitmap, box-averaged down to THUMB */
 export function greyThumb(bgra: Buffer, width: number, height: number): Uint8Array {
@@ -237,7 +237,7 @@ export function hookScreenCapture(d: { settingsFile: string; modelsDir: string; 
     if (typeof id !== 'string' || !/^[\w-]{1,64}$/.test(id)) return []
     const dir = d.meetingDir(id)
     return readIndex(dir).filter((s) => existsSync(join(dir, 'slides', s.file))).map((s) => ({
-      file: s.file, atMs: s.atMs, text: s.text,
+      file: s.file, atMs: s.atMs, text: s.text, ...(s.about ? { about: s.about } : {}),
       url: nativeImage.createFromPath(join(dir, 'slides', s.file)).resize({ width: 640 }).toDataURL(),
     }))
   })
