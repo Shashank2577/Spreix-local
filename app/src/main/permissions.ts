@@ -37,6 +37,9 @@ export function parseStatus(raw: unknown, o: { axAsked?: boolean } = {}): Omit<P
 /** Windows' own pages for these (Linux has none): a mic blocked under Privacy & security is turned on there */
 export const WINDOWS_SETTINGS: Partial<Record<PermissionKind, string>> = { mic: 'ms-settings:privacy-microphone', systemAudio: 'ms-settings:sound', notifications: 'ms-settings:notifications' }
 
+/** the Mac's privacy lists (tccutil's names) */
+export const TCC_SERVICE: Partial<Record<PermissionKind, string[]>> = { mic: ['Microphone'], systemAudio: ['AudioCapture', 'ScreenCapture'], calendar: ['Calendar'], accessibility: ['Accessibility'] }
+
 const ASK: Record<Exclude<PermissionKind, 'notifications'>, string> = { mic: 'mic-auth', systemAudio: 'audio-auth', calendar: 'calendar-auth', accessibility: 'ax-auth' }
 
 /**
@@ -49,7 +52,13 @@ export function createPermissions(d: { helper: Helper; notifications(): Access |
   /** the computer (default a Mac); Windows and Linux ask nothing (see offMac) */
   platform?: string
   /** Windows: the last recording said the mic is blocked (the recorder's no-mic) */
-  micBlocked?: () => boolean }) {
+  micBlocked?: () => boolean
+  /**
+   * forgets what the Mac holds for this app under one of its privacy lists (tccutil reset). A build with no Apple
+   * certificate is a new app to the Mac each version: the old version's switch stays on in System Settings while this
+   * one is refused, and turning it off and on again does nothing. Only given for such builds.
+   */
+  forget?: (service: string) => Promise<void> }) {
   if (d.platform && d.platform !== 'darwin') return offMac(d.platform, d.open, d.micBlocked)
   const status = async (): Promise<PermissionStatus> => {
     let raw: unknown = null
@@ -65,6 +74,14 @@ export function createPermissions(d: { helper: Helper; notifications(): Access |
       return (await status())[kind]
     },
     async openSettings(kind: PermissionKind) {
+      const services = TCC_SERVICE[kind]
+      if (d.forget && services && (await status())[kind] !== 'granted') {
+        // the stale switch goes, and the Mac asks afresh for this version; granted there, System Settings isn't needed
+        try {
+          for (const service of services) await d.forget(service)
+          if (kind !== 'accessibility') { await d.helper([ASK[kind as Exclude<PermissionKind, 'notifications'>]]); if ((await status())[kind] === 'granted') return }
+        } catch { /* System Settings is still useful */ }
+      }
       if (kind === 'accessibility') {
         // A saved "asked" flag may belong to a prior app identity; register this one before showing its pane.
         try { await d.helper(['ax-auth']); d.setAxAsked?.() } catch { /* Settings is still useful if the helper fails. */ }

@@ -22,6 +22,7 @@ import { relaunchOptions, stripAppImageEnv } from './relaunch'
 import { capabilities, micListHelper, platformOf, supportedKinds } from '../shared/platform'
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, Notification, powerMonitor, protocol, safeStorage, screen, shell } from 'electron'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { execFile } from 'node:child_process'
 import os from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -297,6 +298,12 @@ onRecordingEvent((e) => { if (e.t === 'warn' && e.code === 'no-mic') micBlocked 
  * Notifications remember a confirmed post for this bundle and signer, never authorization.
  */
 const notificationPermission = createNotificationPermission(join(userDataDir(), 'settings.json'))
+/** a Mac build with no Apple certificate: forgets what the Mac kept for an earlier version under one privacy list (see permissions.ts) */
+const forgetStale = platform === 'darwin' && !isFake() ? async (service: string) => {
+  if (!(await notificationPermission.unsigned())) throw new Error('signed: nothing stale to forget')
+  await new Promise<void>((done, fail) => execFile('/usr/bin/tccutil', ['reset', service, 'com.spreix.local'], { timeout: 5000 }, (e) => e ? fail(e) : done()))
+  console.info('PERMISSIONS', `forgot the earlier version's ${service} answer; the Mac asks again`)
+} : undefined
 const permissions = createPermissions({
   helper: (a) => runHelper(a),
   // Requested before is not proof that permission was granted.
@@ -306,6 +313,7 @@ const permissions = createPermissions({
   axAsked: () => !!loadSettings(join(userDataDir(), 'settings.json')).axAsked,
   setAxAsked: () => updateSettings(join(userDataDir(), 'settings.json'), { axAsked: true }),
   platform, micBlocked: () => micBlocked,
+  ...(forgetStale ? { forget: forgetStale } : {}),
 })
 
 /** Reuse the hidden main window, including its route, scroll, drafts and position. */
@@ -1088,7 +1096,7 @@ app.whenReady().then(() => {
       signal.addEventListener('abort', () => reject(new Error('cancelled')), { once: true })
     }) })
   // what was on the screen during meetings (off unless turned on): slides kept with the meeting, their text read by Mirage
-  hookScreenCapture({ settingsFile, modelsDir: modelsFolder(), meetingDir, window: () => win })
+  hookScreenCapture({ settingsFile, modelsDir: modelsFolder(), meetingDir, window: () => win, ...(forgetStale ? { forget: forgetStale } : {}) })
   // reading notes and answers aloud with a local voice (Kokoro), downloaded the first time it is used
   hookVoice({ settingsFile, modelsDir: modelsFolder(), window: () => win })
   // the Spreix screens' backend, answered from this computer's meetings

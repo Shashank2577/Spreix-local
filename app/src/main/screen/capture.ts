@@ -111,7 +111,7 @@ export function slidesForNotes(slides: SlideEntry[], maxChars = 6000): string {
   return joined
 }
 
-export function hookScreenCapture(d: { settingsFile: string; modelsDir: string; meetingDir: (id: string) => string; window: () => BrowserWindow | undefined; audioUrl?: (id: string, file: string) => string }) {
+export function hookScreenCapture(d: { settingsFile: string; modelsDir: string; meetingDir: (id: string) => string; window: () => BrowserWindow | undefined; audioUrl?: (id: string, file: string) => string; forget?: (service: string) => Promise<void> }) {
   const cfg = () => { const s = loadSettings(d.settingsFile).screenCapture ?? {}; return { on: s.on ?? true, everySec: Math.min(30, Math.max(2, s.everySec ?? DEFAULT_EVERY_SEC)) } }
   let mirage: Mirage | null = null
   let loading: Promise<Mirage | null> | null = null
@@ -131,7 +131,11 @@ export function hookScreenCapture(d: { settingsFile: string; modelsDir: string; 
   // the bare desktop picture, so nothing is kept and the note says what to turn on
   const blocked = () => process.platform === 'darwin' && !isFake() && systemPreferences.getMediaAccessStatus('screen') !== 'granted'
   const state = (): ScreenCaptureState => ({ ...cfg(), available: true, ocr: ocr || !tesseractFailed, ...(blocked() ? { blocked: true } : {}) })
-  ipcMain.handle('screen-capture:open-settings', () => shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture'))
+  ipcMain.handle('screen-capture:open-settings', async () => {
+    // an earlier version's switch may still be on in System Settings while this one is refused: forget it, so the Mac asks again
+    if (blocked() && d.forget) { try { await d.forget('ScreenCapture'); await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 1, height: 1 } }).catch(() => []) } catch { /* System Settings is still useful */ } }
+    return shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture')
+  })
   let saidBlocked = false
   const tell = (id: string) => { const w = d.window(); if (w && !w.isDestroyed()) w.webContents.send('screen-capture:slides', id) }
 

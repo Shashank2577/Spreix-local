@@ -72,5 +72,7 @@ export function createNotificationPermission(settingsPath: string) {
       }
     })
   }
-  return { status, request: () => pending ??= ask().finally(() => { pending = undefined }) }
+  /** this build has no Apple certificate: the Mac knows it only by its hash, so each version is a new app to it */
+  const unsigned = async () => /^designated => cdhash /.test((await currentIdentity()) ?? '')
+  return { status, unsigned, request: () => pending ??= ask().finally(() => { pending = undefined }) }
 }
