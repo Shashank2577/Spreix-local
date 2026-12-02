@@ -108,3 +108,12 @@ describe('what a real Mac showed', () => {
     expect(hinglishModels({ platform: 'win32', arch: 'x64', memoryGb: 64 })).toEqual([HINGLISH])
   })
 })
+
+import { hinglishTidy } from '../src/main/asr/hinglish'
+describe('a stray letter of another alphabet at the start of a Hinglish line', () => {
+  it('goes; Latin and Devanagari stay', () => {
+    expect(hinglishTidy('иUnderstand that even if vendors')).toBe('Understand that even if vendors')
+    expect(hinglishTidy('киGood. On hiring, we have 2 roles')).toBe('Good. On hiring, we have 2 roles')
+    expect(hinglishTidy('Thik hai, café मीटिंग 40%')).toBe('Thik hai, café मीटिंग 40%')
+  })
+})

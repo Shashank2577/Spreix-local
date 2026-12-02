@@ -42,6 +42,12 @@ export function hinglishModels(c: { platform: string; arch: string; memoryGb: nu
   return [...(mac && c.memoryGb >= 24 ? [HINGLISH_PRIME] : mac && c.memoryGb >= 12 ? [HINGLISH_APEX] : []), HINGLISH]
 }
 
+/**
+ * The Hinglish model writes Roman letters; now and then a line starts with a stray letter of another alphabet
+ * ("иUnderstand", "киGood"). Letters that are neither Latin nor Devanagari go.
+ */
+export const hinglishTidy = (text: string): string => text.replace(/(?![\p{Script=Latin}\p{Script=Devanagari}])\p{L}/gu, '').replace(/ {2,}/g, ' ').trimStart()
+
 const words = (s: string) => s.toLowerCase().normalize('NFKC').match(/[\p{L}\p{N}]+/gu) ?? []
 
 /**
