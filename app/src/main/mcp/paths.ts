@@ -48,9 +48,13 @@ export function launchCommand(platform: string, packaged: boolean, execPath: str
 /** started by the helper (an AI app's session): no window, like opening at login (#54: a Mac popped up on every session) */
 export const startedHidden = (_platform: string, argv: string[]): boolean => argv.includes(HIDDEN_ARG)
 
-/** Linux: the AppImage is mounted somewhere new each launch, so AI apps are given a copy in the profile folder */
+/**
+ * Linux: the AppImage is mounted somewhere new each launch, so AI apps are given a copy in the profile folder.
+ * A Mac too: a Spreix Local downloaded with a browser carries the Mac's quarantine mark, and the helper inside it,
+ * started by another app (Claude Code), then hangs without a word; the copy Spreix Local makes carries no mark.
+ */
 export function helperCopyPath(platform: string, profile: string): string | undefined {
-  return platform === 'linux' ? posix.join(profile, 'bin', 'spreix-mcp') : undefined
+  return platform === 'linux' || platform === 'darwin' ? posix.join(profile, 'bin', 'spreix-mcp') : undefined
 }
 
 /**

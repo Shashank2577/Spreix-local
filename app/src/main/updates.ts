@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Notification } from 'electron'
+import { app, BrowserWindow, ipcMain, Notification, shell } from 'electron'
 import type { AppUpdater } from 'electron-updater'
 import { t } from '../shared/i18n'
 import type { UpdateStatus } from '../shared/types'
@@ -122,9 +122,20 @@ export async function hookUpdates(d: { file: string; available: boolean; recordi
   })
   // the Mac's own updater reports some failures (the app opened from its disk image: "read-only volume") outside
   // electron-updater's promise; unheard, that was an uncaught exception
-  if (process.platform === 'darwin') { try { (await import('electron')).autoUpdater.on('error', (err) => { console.warn('checking for a new version failed', err?.message ?? err); set('error') }) } catch { /* no native updater here */ } }
+  // A Mac build with no Apple certificate cannot replace itself (the Mac refuses the new version's signature), so
+  // the person is told once per version and sent to the download instead.
+  let toldManual: string | undefined
+  const manual = (message: string) => {
+    if (!/code requirement|did not pass validation|read-only volume/i.test(message) || !next || toldManual === next || !Notification.isSupported() || d.quiet?.()) return
+    toldManual = next
+    const n = new Notification({ title: t('Spreix Local {version} is ready', { version: next }), body: t('Download it to update.') })
+    n.on('click', () => { void shell.openExternal('https://github.com/Shashank2577/Spreix-local/releases/latest') })
+    n.show()
+  }
+  if (process.platform === 'darwin') { try { (await import('electron')).autoUpdater.on('error', (err) => { console.warn('checking for a new version failed', err?.message ?? err); manual(String(err?.message ?? err)); set('error') }) } catch { /* no native updater here */ } }
   updater.on('error', (err) => {
     console.warn('checking for a new version failed', err.message)
+    manual(err.message)
     set('error')
   })
   setTimeout(checkIfDue, 30_000)
