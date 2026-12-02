@@ -20,6 +20,12 @@ export function ScreenCaptureSetting() {
           <button data-testid="screen-capture-toggle" role="switch" aria-checked={!!s?.on} aria-label={label} aria-describedby="screen-capture-description" disabled={!s}
             onClick={() => s && void window.spreix.screenCapture.set({ on: !s.on }).then(setS)} className="settings-toggle"><span className="settings-toggle-knob" /></button>
         </div>
+        {s?.on && s.blocked && <div data-testid="screen-capture-blocked" className="settings-row">
+          <div className="settings-row-copy">
+            <p className="settings-description">{t('Spreix Local can’t see your screen yet. Allow Screen Recording for it in System Settings, then quit and open it again.')}</p>
+          </div>
+          <button className="workspace-button" onClick={() => void window.spreix.screenCapture.openSettings()}>{t('Open System Settings')}</button>
+        </div>}
         {s?.on && <div className="settings-row">
           <div className="settings-row-copy">
             <p className="settings-label">{t('Look at the screen every')}</p>

@@ -1,4 +1,5 @@
-import { desktopCapturer, ipcMain, nativeImage, screen, shell, systemPreferences, type BrowserWindow } from 'electron'
+import { desktopCapturer, ipcMain, nativeImage, Notification, screen, shell, systemPreferences, type BrowserWindow } from 'electron'
+import { t } from '../../shared/i18n'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { onMeetingStart, onMeetingStop } from '../meeting'
@@ -137,6 +138,17 @@ export function hookScreenCapture(d: { settingsFile: string; modelsDir: string; 
     return shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture')
   })
   let saidBlocked = false
+  /** once a run of the app: the log, the note's own notice, and a notification that opens System Settings (asking the Mac for the sources throws while it refuses) */
+  const sayBlocked = (id: string) => {
+    if (saidBlocked) return
+    saidBlocked = true
+    console.warn('SCREEN', 'Screen Recording is not allowed for Spreix Local in System Settings: no slides are kept')
+    tell(id)
+    if (!Notification.isSupported()) return
+    const n = new Notification({ title: 'Spreix Local', body: t('Spreix Local can’t see your screen yet. Allow Screen Recording for it in System Settings, then quit and open it again.') })
+    n.on('click', () => { void shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture') })
+    n.show()
+  }
   const tell = (id: string) => { const w = d.window(); if (w && !w.isDestroyed()) w.webContents.send('screen-capture:slides', id) }
 
   type Run = { id: string; dir: string; startedAt: number; timer: NodeJS.Timeout; keep: (t: Uint8Array) => boolean; busy: boolean; slides: SlideEntry[]; reading: Promise<void> }
@@ -150,7 +162,7 @@ export function hookScreenCapture(d: { settingsFile: string; modelsDir: string; 
       const scale = Math.min(1, 1280 / size.width)
       const [src] = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: Math.round(size.width * scale), height: Math.round(size.height * scale) } })
       // (asking for the sources is also what makes the Mac ask for Screen Recording the first time)
-      if (blocked()) { if (!saidBlocked) { saidBlocked = true; console.warn('SCREEN', 'Screen Recording is not allowed for Spreix Local in System Settings: no slides are kept'); tell(r.id) } return }
+      if (blocked()) { sayBlocked(r.id); return }
       if (!src || src.thumbnail.isEmpty() || run !== r) return
       const img = src.thumbnail
       const { width, height } = img.getSize()
@@ -187,7 +199,7 @@ export function hookScreenCapture(d: { settingsFile: string; modelsDir: string; 
         writeIndex(r.dir, r.slides)
         tell(r.id)
       }).catch((e) => console.error('SCREEN: reading a slide failed', e))
-    } catch (e) { console.error('SCREEN: looking at the screen failed', e) } finally { r.busy = false }
+    } catch (e) { if (blocked()) sayBlocked(r.id); else console.error('SCREEN: looking at the screen failed', e) } finally { r.busy = false }
   }
 
   const start = (m: Meeting) => {
