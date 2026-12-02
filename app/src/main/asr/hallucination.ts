@@ -72,3 +72,13 @@ export function withoutPromptLabel(text: string, prompt: string): string {
   const inPrompt = p.some((_, i) => label.every((w, k) => p[i + k] === w)) || label.every((w) => words.has(w))
   return inPrompt ? m[2] : text
 }
+
+/**
+ * Lines made of nothing but "the" and the odd word whisper pairs with it on noise ("the", "the show", "the onion the").
+ * Nobody says only that, so they go whatever the audio was.
+ */
+const THE_JUNK = new Set(['the', 'show', 'onion'])
+export const isTheJunk = (text: string): boolean => {
+  const t = tokens(text)
+  return t.length > 0 && t.length <= 4 && t.includes('the') && t.every((w) => THE_JUNK.has(w))
+}

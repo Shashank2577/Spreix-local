@@ -64,6 +64,7 @@ import { activeMeeting, bindMeetingApp, changeAttendee, getMeeting, initMeetings
 import { deleteMeeting } from './deleteMeeting'
 import { emptyTrash, moveToTrash, purgeTrash } from './trash'
 import { isId, text, rewriteNote } from './ipcArgs'
+import { threadMarkdown } from '../shared/exportNotes'
 import { hookMics } from './mics'
 import { activeCapture, audioHelperPath, hookCapture, joinParts, onCaptureStart, onRecordingEvent, prepareAppend, recordingFinished, recordingPaused, recordingSettled, rejoinInterrupted, setMicMuted, setRecordingPaused, settleRecording, tell, type WarnCode } from './capture'
 import { createWidget } from './widget'
@@ -1064,6 +1065,14 @@ app.whenReady().then(() => {
   })
   ipcMain.on('conversations:stop', (_e, id: unknown) => { if (isId(id)) conversations.stop(id) })
   ipcMain.on('conversations:warm', (_e, id: unknown) => { if (isId(id)) conversations.warm(id) })
+  ipcMain.handle('conversations:export', async (_e, id: unknown): Promise<'saved' | 'cancelled' | 'failed'> => {
+    const v = isId(id) ? conversations.view(id) : undefined
+    if (!v) return 'failed'
+    const name = (v.title || 'Thread').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Thread'
+    const r = await dialog.showSaveDialog(...(win ? [win] : []) as [], { title: t('Export Markdown'), defaultPath: join(app.getPath('documents'), `${name}.md`), filters: [{ name: 'Markdown', extensions: ['md'] }] })
+    if (r.canceled || !r.filePath) return 'cancelled'
+    try { writeFileSync(r.filePath, threadMarkdown(v), 'utf8'); return 'saved' } catch (e) { console.error('exporting a thread failed', e); return 'failed' }
+  })
   ipcMain.handle('conversations:rename', (_e, id: unknown, title: unknown) => { if (isId(id) && typeof title === 'string') conversations.rename(id, title) })
   ipcMain.handle('conversations:delete', (_e, id: unknown) => { if (isId(id)) conversations.remove(id) })
   // a meeting's two tracks, once recording has finished them (fake mode writes wav stand-ins)
@@ -1080,7 +1089,8 @@ app.whenReady().then(() => {
   })
   // the mic picker under the note's bar: the mics, the chosen one, and switching while recording
   hookMics({ helper: micListHelper(process.platform) === 'system' || isFake() ? runHelper : audioHelper.run, settingsFile, send: (channel, payload) => win?.webContents.send(channel, payload) })
-  hookShare({ store, window: () => win, includeRecordingCredit: () => includesRecordingCredit(loadSettings(settingsFile)) })
+  hookShare({ store, window: () => win, includeRecordingCredit: () => includesRecordingCredit(loadSettings(settingsFile)),
+    slides: (id) => readSlideIndex(join(userDataDir(), 'meetings', id)).map((x) => ({ path: join(userDataDir(), 'meetings', id, 'slides', x.file), atMs: x.atMs, text: x.text })) })
   const foldersChanged = () => { win?.webContents.send('folders:changed'); folderSuggestions.refresh() }
   hookFolders({ store, changed: foldersChanged })
   // every meeting to one file and back; what an import adds shows up on home

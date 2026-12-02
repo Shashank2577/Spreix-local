@@ -134,7 +134,26 @@ export function transcriptDoc(lines: Segment[], o: { gap?: boolean } = {}): PMNo
 // ---------- file ----------
 
 /** The Markdown file: title, date and a link to Spreix Local, people, the notes (and the person's own under them when given), then the transcript with names */
-export function toMarkdownFile(meeting: Meeting, notes: string, segments: Segment[], includeCredit = true, myNotes = ''): string {
+/** a slide captured during the meeting, as the file refers to it: its image beside the file, when it was shown, its text */
+export type ExportSlide = { image: string; atMs: number; text: string }
+
+/** the transcript with each slide placed where it was shown: before the first turn that starts after it */
+export function transcriptWithSlides(segments: Segment[], slides: ExportSlide[]): string {
+  const left = [...slides].sort((a, b) => a.atMs - b.atMs)
+  const slideMd = (sl: ExportSlide) => {
+    const lines = sl.text.split('\n').map((l) => l.trim()).filter(Boolean)
+    return [`![${escapeText(t('Slide at {time}', { time: clock(sl.atMs) }))}](${encodeURI(sl.image)})`, ...(lines.length ? ['', ...lines.map((l) => `> ${escapeText(l)}`)] : [])].join('\n')
+  }
+  const out: string[] = []
+  for (const turn of turns([...segments].sort((a, b) => a.startMs - b.startMs))) {
+    while (left.length && left[0].atMs <= turn[0].startMs) out.push(slideMd(left.shift()!))
+    out.push(docToMd(transcriptDoc(turn, { gap: true })))
+  }
+  for (const sl of left) out.push(slideMd(sl))
+  return out.join('\n\n')
+}
+
+export function toMarkdownFile(meeting: Meeting, notes: string, segments: Segment[], includeCredit = true, myNotes = '', slides: ExportSlide[] = []): string {
   const when = new Date(meeting.startedAt).toLocaleString(language(), { dateStyle: 'long', timeStyle: 'short' })
   const title = meeting.title.replace(/\s+/g, ' ').trim()
   // a small credit on the date line: whoever the file is shared with can find the app
@@ -146,7 +165,7 @@ export function toMarkdownFile(meeting: Meeting, notes: string, segments: Segmen
   const out = [head.join('\n')]
   if (body) out.push(body)
   if (myNotes.trim()) out.push(`## ${t('My notes')}\n\n${myNotes.trim()}`)
-  if (segments.length) out.push(`## ${t('Transcript')}\n\n${docToMd(transcriptDoc(segments, { gap: true }))}`)
+  if (segments.length || slides.length) out.push(`## ${t('Transcript')}\n\n${slides.length ? transcriptWithSlides(segments, slides) : docToMd(transcriptDoc(segments, { gap: true }))}`)
   return out.join('\n\n') + '\n'
 }
 
@@ -170,4 +189,16 @@ export function shareTarget(shown: 'mine' | 'enhanced', status: NoteStatus, hasE
   if (status === 'waiting' || status === 'writing') return { side: 'enhanced', writing: true, fellBack: false }
   if ((status === 'failed' && !hasEnhanced) || status === 'empty') return { side: 'mine', writing: false, fellBack: true }
   return { side: 'enhanced', writing: false, fellBack: false }
+}
+
+/** A thread from Threads as Markdown: its title, then each question and its answer, with the meetings the answer cites */
+export function threadMarkdown(v: { title: string; turns: Array<{ question: string; answer: string; sources: Array<{ n: number; title: string; startedAt: number; atMs: number | null }> }> }): string {
+  const out = [`# ${escapeText(v.title.trim() || t('New chat'))}`]
+  for (const turn of v.turns) {
+    out.push(`## ${escapeText(turn.question.trim())}`)
+    if (turn.answer.trim()) out.push(turn.answer.trim())
+    const cited = turn.sources.filter((s) => turn.answer.includes(`[${s.n}]`))
+    if (cited.length) out.push(cited.map((s) => `[${s.n}] ${escapeText(s.title)}, ${new Date(s.startedAt).toLocaleDateString(language(), { dateStyle: 'medium' })}${s.atMs != null ? ` (${clock(s.atMs)})` : ''}`).join('  \n'))
+  }
+  return out.join('\n\n') + '\n'
 }

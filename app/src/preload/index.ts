@@ -195,6 +195,7 @@ const api: SpreixApi = {
     warm: (id) => { ipcRenderer.send('conversations:warm', id) },
     rename: (id, title) => ipcRenderer.invoke('conversations:rename', id, title),
     delete: (id) => ipcRenderer.invoke('conversations:delete', id),
+    exportMarkdown: (id) => ipcRenderer.invoke('conversations:export', id),
     onChange: (cb) => {
       const on = (_e: unknown, v: ConversationView) => cb(v)
       ipcRenderer.on('conversations:changed', on)

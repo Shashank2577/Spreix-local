@@ -57,13 +57,16 @@ export function lineAt(lines: Array<{ startMs: number }>, ms: number): number {
 
 /** a pause this long between lines of one voice starts a new bubble, like a new thought */
 export const BUBBLE_GAP_MS = 1500
+/** the longest a bubble runs before the next line starts a new one */
+export const BUBBLE_MAX_MS = 45_000
 
 /** The lines of one turn, grouped into bubbles: lines said without a real pause between them share one */
 export function bubbles<L extends Said>(lines: L[]): L[][] {
   const out: L[][] = []
   for (const l of lines) {
     const b = out[out.length - 1], prev = b?.[b.length - 1]
-    if (prev && l.startMs - prev.endMs < BUBBLE_GAP_MS) b.push(l)
+    // a long run of speech still breaks every BUBBLE_MAX_MS, so each bubble carries its own time
+    if (prev && l.startMs - prev.endMs < BUBBLE_GAP_MS && l.startMs - b[0].startMs < BUBBLE_MAX_MS) b.push(l)
     else out.push([l])
   }
   return out

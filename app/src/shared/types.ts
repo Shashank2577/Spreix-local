@@ -300,6 +300,8 @@ export type SpreixApi = {
     stop(id: string): void
     rename(id: string, title: string): Promise<void>
     delete(id: string): Promise<void>
+    /** saves the thread as a Markdown file where the person chooses: each question, its answer, and the meetings it cites */
+    exportMarkdown(id: string): Promise<'saved' | 'cancelled' | 'failed'>
     onChange(cb: (v: ConversationView) => void): () => void
     onList(cb: (l: ConversationSummary[]) => void): () => void
   }

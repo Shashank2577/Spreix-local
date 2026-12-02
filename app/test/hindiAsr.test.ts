@@ -101,6 +101,9 @@ describe('what a real Mac showed', () => {
     expect(slideLines('Release plan: December\n+ Backend API ready by Friday\n+ Budget: 40 lakh rupees this quarter\n+ Launch checklist review on Monday [J\nडिज़ाइन रिव्यू कल तक साझा होगा\n: 1800 ७ (६0९ 8 x © OQ s W\nRevenue 40% up\n» Next steps'))
       .toBe('Release plan: December\nBackend API ready by Friday\nBudget: 40 lakh rupees this quarter\nLaunch checklist review on Monday\nडिज़ाइन रिव्यू कल तक साझा होगा\nRevenue 40% up\nNext steps')
   })
+  it('a picture read as both alphabets goes; a real mixed line stays', () => {
+    expect(slideLines('im TI " लुगालात भी 5 she x TE\nश्र छि0छ 008. (3६९ 8x0 6H00+Q s घन\nQ3 रोडमैप: API launch in March')).toBe('Q3 रोडमैप: API launch in March')
+  })
   it('the bigger Hinglish models are for Apple-silicon Macs with the memory', () => {
     expect(hinglishModels({ platform: 'darwin', arch: 'arm64', memoryGb: 32 })).toEqual([HINGLISH_PRIME, HINGLISH])
     expect(hinglishModels({ platform: 'darwin', arch: 'arm64', memoryGb: 16 })).toEqual([HINGLISH_APEX, HINGLISH])
@@ -115,5 +118,15 @@ describe('a stray letter of another alphabet at the start of a Hinglish line', (
     expect(hinglishTidy('иUnderstand that even if vendors')).toBe('Understand that even if vendors')
     expect(hinglishTidy('киGood. On hiring, we have 2 roles')).toBe('Good. On hiring, we have 2 roles')
     expect(hinglishTidy('Thik hai, café मीटिंग 40%')).toBe('Thik hai, café मीटिंग 40%')
+    expect(hinglishTidy('三Bahut accha')).toBe('Bahut accha')
+    expect(hinglishTidy('porqueWant to ship it')).toBe('Want to ship it')
+    expect(hinglishTidy('éfor the demo')).toBe('for the demo')
+    expect(hinglishTidy('the the API is ready')).toBe('the API is ready')
+    expect(hinglishTidy('iPhone aur macOS par')).toBe('iPhone aur macOS par')
+  })
+  it('lines of only "the" go; sentences with it stay', async () => {
+    const { isTheJunk } = await import('../src/main/asr/hallucination')
+    for (const x of ['the', 'The.', 'the show', 'the onion the']) expect(isTheJunk(x)).toBe(true)
+    for (const x of ['the API', 'show me', 'the show starts at 5 pm']) expect(isTheJunk(x)).toBe(false)
   })
 })

@@ -8,7 +8,7 @@ import { Loading } from './Loading'
 import { useLoadingState } from '../useLoadingState'
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react'
 import { AudioLines, ArrowDown } from './Icons'
-import type { Segment, TranscriptPartial } from '../../../shared/types'
+import type { Segment, Slide, TranscriptPartial } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 import { useLanguage } from '../i18n'
 import { transcriptRowKey, transcriptSpeaker, bubbles, clock, echoRuns, lineAt, recentRuns, stableKeys, turns, withLive, type LiveSaid } from '../../../shared/transcript'
@@ -142,6 +142,35 @@ export function LiveWords({ said }: { said: LiveSaid }) {
   )
 }
 
+/** The slides captured in this meeting, kept fresh while it records */
+function useSlides(id: string) {
+  const [slides, setSlides] = useState<Slide[]>([])
+  useEffect(() => {
+    let live = true
+    setSlides([])
+    const load = () => { void window.spreix.screenCapture.slides(id).then((s) => { if (live) setSlides([...s].sort((a, b) => a.atMs - b.atMs)) }).catch(() => {}) }
+    load()
+    const off = window.spreix.screenCapture.onSlides((m) => { if (m === id) load() })
+    return () => { live = false; off() }
+  }, [id])
+  return slides
+}
+
+/** A slide where it was shown among the lines: small until clicked, then large with the text read from it */
+function SlideCard({ slide }: { slide: Slide }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <li data-testid="transcript-slide" data-at={slide.atMs} className="transcript-slide flex flex-col items-center gap-1 py-1">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} title={slide.text}
+        className={`rounded-lg border bg-card p-1 text-start ${open ? 'border-accent w-full max-w-[560px]' : 'border-line'}`}>
+        <img src={slide.url} alt={slide.text.split('\n')[0] || t('Slide')} className={open ? 'w-full rounded' : 'h-[90px] w-[160px] rounded object-cover'} />
+        <span className="mt-1 block px-1 text-[11px] text-muted tabular-nums">{t('Slide at {time}', { time: clock(slide.atMs) })}</span>
+      </button>
+      {open && slide.text && <pre data-testid="transcript-slide-text" className="w-full max-w-[560px] whitespace-pre-wrap rounded-lg border border-line bg-card px-3 py-2 font-sans text-[12.5px] leading-[19px] text-ink">{slide.text}</pre>}
+    </li>
+  )
+}
+
 type RowProps = {
   line: Line
   /** the line an answer across meetings pointed to */
@@ -188,6 +217,7 @@ export function Transcript({ id, notice, processing=false, replacing=false, reco
   const { lines:savedLines, draft, live, loaded, failed, retry } = useLines(id,replacing)
   const allLines=useMemo(()=>replacing?transcriptReplacement(savedLines,draft):savedLines,[savedLines,draft,replacing])
   const loadingPhase = useLoadingState(!loaded && !failed)
+  const slides = useSlides(id)
   const { live: liveSaid, previewed } = useLive(id, recording)
   // the mic's copy of the call (hidden as an echo) never shows
   const timeline = useMemo(() => echoRuns(withLive(allLines, liveSaid)).filter(run => !run.echo), [allLines, liveSaid])
@@ -413,20 +443,29 @@ export function Transcript({ id, notice, processing=false, replacing=false, reco
             </div>
           </li>}
           {drawn.earlier > 0 && <li className="flex justify-center"><button data-testid="transcript-earlier" onClick={() => { visibility.current?.programmatic(); stick.current = false; setShowAll(true) }} className="ghost-btn">{t('Show earlier lines')}</button></li>}
-          {drawn.runs.map(run => <Fragment key={run.rowKey}>
+          {(() => {
+            // each slide sits before the first turn that starts once it was shown; ones from before the lines drawn are left to the strip above
+            const firstDrawn = drawn.runs[0]?.lines[0]?.startMs ?? 0
+            let si = drawn.earlier > 0 ? slides.findIndex((x) => x.atMs >= firstDrawn) : 0
+            if (si < 0) si = slides.length
+            const slidesUntil = (ms: number) => { const out: Slide[] = []; while (si < slides.length && slides[si].atMs <= ms) out.push(slides[si++]); return out }
+            const rows = drawn.runs.map(run => <Fragment key={run.rowKey}>
             {turns(run.lines).map((turn, i, groups) => {
             const me = turn[0].track === 'me', first = turn[0]
+            const before = slidesUntil(first.startMs)
             const color = me || !('speakerColor' in first) ? undefined : first.speakerColor
             // a name comes with the first final line; until then its place is kept, so nothing moves when it shows
             const named = turn.some((x) => !('live' in x))
-            return (
-              <li key={transcriptRowKey(first.track, groups[i - 1]?.at(-1))} data-testid="transcript-turn" data-track={first.track} className={`transcript-turn flex flex-col gap-[5px] ${me ? 'items-end' : 'items-start'}`}>
+            return (<Fragment key={transcriptRowKey(first.track, groups[i - 1]?.at(-1))}>
+              {before.map((x) => <SlideCard key={x.file} slide={x} />)}
+              <li data-testid="transcript-turn" data-track={first.track} className={`transcript-turn flex flex-col gap-[5px] ${me ? 'items-end' : 'items-start'}`}>
                 {/* the other side's name heads their turn; the mic's side needs none, its bubbles sit at the end */}
                 <p className="turn-head flex items-baseline gap-2 px-1 text-xs">
                   <span data-testid="transcript-who" data-color={color} data-folder-color={color === undefined ? undefined : SPEAKER_COLORS[color]} className={me ? 'sr-only' : `line-who font-medium text-muted ${named ? 'name-in' : 'invisible'}`}>{who(first)}</span>
                   <time className="turn-time tabular-nums text-muted">{clock(first.startMs)}</time>
                 </p>
-                {bubbles(turn).map((b, i, groups) => (
+                {bubbles(turn).map((b, i, groups) => (<Fragment key={transcriptRowKey(first.track, groups[i - 1]?.at(-1))}>
+                  {i > 0 && 'startMs' in b[0] && <time data-testid="transcript-bubble-time" className="turn-time bubble-time px-1 text-xs tabular-nums text-muted">{clock(b[0].startMs)}</time>}
                   <p key={transcriptRowKey(first.track, groups[i - 1]?.at(-1))} data-testid="transcript-bubble" data-track={first.track} dir="auto" className={`bubble ${me ? 'bubble-me' : 'bubble-them'}`}>
                     {b.map((x, i) => {
                       if ('live' in x) return <Fragment key="live">{i > 0 && ' '}<LiveWords said={x.live} /></Fragment>
@@ -438,11 +477,13 @@ export function Transcript({ id, notice, processing=false, replacing=false, reco
                         </Fragment>
                       )
                     })}
-                  </p>
+                  </p></Fragment>
                 ))}
-              </li>
+              </li></Fragment>
             )
-          })}</Fragment>)}
+          })}</Fragment>)
+            return <>{rows}{!recording && slides.slice(si).map((x) => <SlideCard key={x.file} slide={x} />)}</>
+          })()}
         </ol></ScrollFade>
         {recording && behind && !finding && (
           <button data-testid="transcript-latest" onClick={toLatest} className="workspace-button absolute bottom-3 start-1/2 -translate-x-1/2 rtl:translate-x-1/2">

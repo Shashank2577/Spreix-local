@@ -44,9 +44,18 @@ export function hinglishModels(c: { platform: string; arch: string; memoryGb: nu
 
 /**
  * The Hinglish model writes Roman letters; now and then a line starts with a stray letter of another alphabet
- * ("иUnderstand", "киGood"). Letters that are neither Latin nor Devanagari go.
+ * ("иUnderstand", "киGood", "三Bahut"). Letters that are neither Latin nor Devanagari go, and so do the glued-on bits
+ * whisper adds in front of a word ("porqueWant", "éfor"), and a doubled "the the".
  */
-export const hinglishTidy = (text: string): string => text.replace(/(?![\p{Script=Latin}\p{Script=Devanagari}])\p{L}/gu, '').replace(/ {2,}/g, ' ').trimStart()
+export const hinglishTidy = (text: string): string => text
+  .replace(/(?![\p{Script=Latin}\p{Script=Devanagari}])\p{L}/gu, '')
+  // a word of another language glued in front of the real one ("porqueWant"): three or more small letters, then a capital
+  .replace(/(?<!\p{L})\p{Ll}{3,}(?=\p{Lu}\p{Ll})/gu, '')
+  // one accented letter stuck to the front of an English word ("éfor")
+  .replace(/(?<!\p{L})[\u00C0-\u024F](?=[a-z]{2,})/gu, '')
+  // "the the" said once
+  .replace(/(?<!\p{L})(the)(?:\s+the)+(?!\p{L})/giu, '$1')
+  .replace(/ {2,}/g, ' ').trimStart()
 
 const words = (s: string) => s.toLowerCase().normalize('NFKC').match(/[\p{L}\p{N}]+/gu) ?? []
 

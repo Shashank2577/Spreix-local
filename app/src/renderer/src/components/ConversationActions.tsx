@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { Menu } from '@base-ui/react/menu'
-import { Ellipsis, Pencil, Plus, Trash2 } from './Icons'
+import { Ellipsis, FileText, Pencil, Plus, Trash2 } from './Icons'
 import { t } from '../../../shared/i18n'
 import { osWords } from '../keys'
 import { Modal, ModalClose } from './Modal'
@@ -23,6 +23,7 @@ export function ConversationActions({ id, title, onNew, onDeleted, onEdit, class
         <Menu.Positioner side="bottom" align="end" sideOffset={6} className="ask-menu-positioner">
           <Menu.Popup className="menu-entry ask-actions-menu" aria-label={t('More')} finalFocus={dialog ? false : button} onKeyDown={e => { if (e.key === 'Escape') e.stopPropagation() }}>
             <Menu.Item data-testid="chat-rename" onClick={() => edit('rename')}><Pencil size={14} aria-hidden="true" />{t('Rename')}</Menu.Item>
+            <Menu.Item data-testid="chat-export" onClick={() => void window.spreix.conversations.exportMarkdown(id)}><FileText size={14} aria-hidden="true" />{t('Export Markdown')}</Menu.Item>
             {onNew && <Menu.Item data-testid="chat-new" onClick={onNew}><Plus size={14} aria-hidden="true" />{t('New chat')}</Menu.Item>}
             <Menu.Item data-testid="chat-delete" className="text-danger" onClick={() => edit('delete')}><Trash2 size={14} aria-hidden="true" />{t('Delete')}</Menu.Item>
           </Menu.Popup>

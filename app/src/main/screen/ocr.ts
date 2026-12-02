@@ -53,6 +53,13 @@ function reads(line: string): boolean {
     const latin = /\p{Script=Latin}/u.test(p), deva = /\p{Script=Devanagari}/u.test(p)
     return letters >= n && !(latin && deva) && letters >= p.length / 2
   }
+  // Hindi and English on one line, with many scraps of a letter or two between them, is a picture read as both alphabets
+  // ('im TI " लुगालात भी 5 she x TE')
+  const both = pieces.some((p) => /\p{Script=Latin}/u.test(p)) && pieces.some((p) => /\p{Script=Devanagari}/u.test(p))
+  if (both && pieces.filter((p) => /^[\p{L}\p{M}]{1,2}$/u.test(p)).length * 3 > pieces.length) return false
+  // letters and digits jumbled inside one piece ("छि0छ", "8x0", "6H00+Q"), not a name like Q3, 4K or 2nd
+  const jumbled = pieces.filter((p) => /\p{L}/u.test(p) && /\p{N}/u.test(p) && !/^[\p{L}\p{M}]+\p{N}+[%.,:]?$|^\p{N}+[\p{L}\p{M}]+[.,:]?$/u.test(p))
+  if (jumbled.length * 4 >= pieces.length) return false
   return pieces.some((p) => word(p, 3)) && pieces.filter((p) => word(p, 2) || /^\p{N}[\p{N}.,:%/-]*$/u.test(p)).length >= pieces.length * 0.4
 }
 
