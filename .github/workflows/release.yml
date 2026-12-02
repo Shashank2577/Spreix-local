@@ -128,10 +128,35 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          SELF_P12: ${{ secrets.MAC_SELFSIGN_P12_BASE64 }}
+          SELF_PASSWORD: ${{ secrets.MAC_SELFSIGN_PASSWORD }}
         run: |
           extra=""
           if [ -n "$CSC_LINK" ]; then [ -n "$APPLE_ID" ] && extra="-c.mac.notarize=true"; else export CSC_IDENTITY_AUTO_DISCOVERY=false; unset CSC_LINK CSC_KEY_PASSWORD; extra="-c.dmg.sign=false -c.mac.identity=- -c.mac.notarize=false -c.mac.hardenedRuntime=false"; fi
-          cd app && pnpm exec electron-builder --mac --publish never $extra
+          cd app
+          if [ -z "$CSC_LINK" ] && [ -n "$SELF_P12" ]; then
+            # No Apple certificate, but Spreix Local's own: the app is built, then signed with it, then packed. Every
+            # version then has the same identity to the Mac (identifier and certificate), so permissions stay granted
+            # and an update installs itself; ad-hoc, each build was a new app to the Mac.
+            pnpm exec electron-builder --mac --dir --publish never $extra
+            kc="$RUNNER_TEMP/spreix-sign.keychain-db"
+            security create-keychain -p spreix "$kc"
+            security set-keychain-settings "$kc"
+            security unlock-keychain -p spreix "$kc"
+            printf '%s' "$SELF_P12" | base64 -d > "$RUNNER_TEMP/spreix-sign.p12"
+            security import "$RUNNER_TEMP/spreix-sign.p12" -k "$kc" -P "$SELF_PASSWORD" -T /usr/bin/codesign
+            rm -f "$RUNNER_TEMP/spreix-sign.p12"
+            security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k spreix "$kc" > /dev/null
+            security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+            id=$(security find-identity -p codesigning "$kc" | awk '/Spreix Local/ {print $2; exit}')
+            [ -n "$id" ] || { security find-identity -p codesigning "$kc"; echo "::error::the Spreix Local certificate is not in the keychain"; exit 1; }
+            codesign --force --deep --preserve-metadata=entitlements --sign "$id" --keychain "$kc" "dist/mac-arm64/Spreix Local.app"
+            codesign -d -r- "dist/mac-arm64/Spreix Local.app" 2>&1 | grep designated
+            codesign -d -r- "dist/mac-arm64/Spreix Local.app" 2>&1 | grep -q 'certificate root' || { echo "::error::the app is not signed with the Spreix Local certificate"; exit 1; }
+            pnpm exec electron-builder --mac --prepackaged "dist/mac-arm64/Spreix Local.app" --publish never -c.mac.identity=null -c.dmg.sign=false -c.mac.notarize=false
+          else
+            pnpm exec electron-builder --mac --publish never $extra
+          fi
       # the app holds only the built code: a source folder inside means the build settings weren't applied
       - name: Check the app
         env:

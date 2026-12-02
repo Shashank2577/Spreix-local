@@ -300,7 +300,13 @@ onRecordingEvent((e) => { if (e.t === 'warn' && e.code === 'no-mic') micBlocked 
 const notificationPermission = createNotificationPermission(join(userDataDir(), 'settings.json'))
 /** a Mac build with no Apple certificate: forgets what the Mac kept for an earlier version under one privacy list (see permissions.ts) */
 const forgetStale = platform === 'darwin' && !isFake() ? async (service: string) => {
-  if (!(await notificationPermission.unsigned())) throw new Error('signed: nothing stale to forget')
+  // once a version: a build signed differently from the one before (ad-hoc, or the first with Spreix Local's own
+  // certificate) is a new app to the Mac, and the switch System Settings still shows on is the old one's
+  const file = join(userDataDir(), 'settings.json')
+  const key = `${app.getVersion()}:${service}`
+  const forgot = loadSettings(file).permissionsForgotten ?? []
+  if (forgot.includes(key)) throw new Error('already forgotten for this version')
+  updateSettings(file, { permissionsForgotten: [...forgot.filter((k) => k.startsWith(`${app.getVersion()}:`)), key] })
   await new Promise<void>((done, fail) => execFile('/usr/bin/tccutil', ['reset', service, 'com.spreix.local'], { timeout: 5000 }, (e) => e ? fail(e) : done()))
   console.info('PERMISSIONS', `forgot the earlier version's ${service} answer; the Mac asks again`)
 } : undefined
