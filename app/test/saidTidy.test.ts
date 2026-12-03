@@ -12,6 +12,7 @@ describe('what the speech models added, taken off a line', () => {
     expect(tidySaid('theek hai. Right. the')).toBe('theek hai. Right.')
     expect(tidySaid('the baat yah?')).toBe('baat yah?')
     expect(tidySaid('the call ek minute.')).toBe('call ek minute.')
+    expect(tidySaid('、Good morning. Main release status se start karti hoon.')).toBe('Good morning. Main release status se start karti hoon.')
   })
   it('leaves real speech and other languages alone', () => {
     for (const x of ['The API is ready by Friday.', 'theek hai, chalo', 'iPhone aur macOS par', 'We met the team', 'café ke baad', '我们用Zoom开会', 'मीटिंग कल है']) expect(tidySaid(x)).toBe(x)

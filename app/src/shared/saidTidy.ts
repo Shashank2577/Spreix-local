@@ -30,6 +30,8 @@ export function tidySaid(text: string): string {
     .replace(/(?<!\p{L})\p{Ll}{3,}(?=\p{Lu}\p{Ll})/gu, '')
     // one accented letter stuck to the front of an English word
     .replace(/(?<!\p{L})[À-ɏ](?=[a-z]{2,}(?!\p{L}))/gu, '')
+    // Chinese and Japanese punctuation in a Roman line ("、Good morning"): gone at the start, a comma inside
+    .replace(/^[\s\u3000-\u303F\uFF01-\uFF0F\uFF1A-\uFF20]+/u, '').replace(/\s*[、，]\s*/gu, ', ')
     .replace(/(?<!\p{L})(the)(?:\s+the)+(?!\p{L})/giu, '$1')
     // a lowercase "the " the line starts with (the models capitalise a real one), and a "the" left after a sentence's end
     .replace(/^the\s+(?=\p{L})/u, '')
